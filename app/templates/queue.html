@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Queue · Supplier Exception Agent{% endblock %}
+{% block content %}
+<h1>Queue</h1>
+{% if exceptions %}
+  <table class="queue">
+    <thead><tr><th>Severity</th><th>Type</th><th>Supplier</th><th>PO</th><th>State</th></tr></thead>
+    <tbody>
+      {% for e in exceptions %}
+      <tr><td class="sev-{{ e.severity }}">{{ e.severity }}</td><td>{{ e.type }}</td><td>{{ e.supplier }}</td><td>{{ e.po }}</td><td>{{ e.state }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <p class="empty">No open exceptions.</p>
+{% endif %}
+{% endblock %}
