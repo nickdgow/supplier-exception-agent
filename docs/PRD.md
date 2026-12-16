@@ -1,6 +1,6 @@
 # PRD: Supplier Exception Agent (working name)
 
-**Status:** Draft v0.2 (pre-build review) · **Date:** 2026-12-16
+**Status:** Draft v0.3 (deployment lifecycle added) · **Date:** 2026-12-16
 **Target:** deployed v1 + 2-week pilot + case study by **Jan 17, 2027**
 
 > Synthetic data only. Nothing from any real company, its suppliers or its customers goes into this repo, the demo, or the eval set.
@@ -64,7 +64,7 @@ Supplier message in
 
 **Example the demo must show in 60 seconds:**
 > Email: *"…due to a resin shortage at our sub-tier, the remaining 300 pcs of PN 4410-B on PO 10233 will now ship 3/14 instead of 2/21…"*
-> Agent: Delay · PO 10233 line 2 · 3-week slip · **puts 12 units of the March build at risk** (shortfall starts 3/2) · approved alternate exists (8-week lead time, too slow) → **Proposed:** request a partial expedite of 120 pcs by 2/28 and escalate to the ops lead · draft reply attached.
+> Agent: Delay · PO 10233 line 2 · 3-week slip · **puts 12 units of the March build at risk** (shortfall starts 3/2) · approved alternate exists (8-week lead time, too slow) → **Proposed:** ask the supplier whether 120 pcs can be expedited by 2/28, and at what cost (a question, not a commitment), and escalate to the ops lead · draft reply attached.
 
 **Simulation clock:** every date is computed against a stored `sim_date` (the demo uses 2027-02-10), not the real date. Without it, the demo's "at risk" results change every day and evals can't be rerun.
 
@@ -80,7 +80,15 @@ This is the core of the product, so it's specified exactly and unit-tested.
    - **Medium:** covered, but with less than 5 working days of buffer, or the part is single-source
    - **Low:** covered with buffer
    - **None:** no build in the horizon uses the part
-5. **Tests:** 10 hand-calculated cases (including two POs for one part, a part used in two products, and a partial receipt) must pass before the agent is wired up.
+5. **Tests:** 10 hand-calculated cases (including two POs for one part, a part used in two products, and a partial receipt) must pass before the agent is wired up. *(Done: 19 cases in `tests/test_impact.py`.)*
+6. **Decisions confirmed 2026-12-16** (the spec above left these open):
+   - Dock-to-build time and buffer are counted in **working days** (Mon–Fri; no holiday calendar yet).
+   - Demand = **planned and released** builds starting from `sim_date` through `sim_date` + 84 days. Builds already started have their parts allocated.
+   - Shortage goes to the **earliest build first**; supply that arrives too late for it goes to the next build.
+   - Buffer is measured from the **last PO delivery** a build relies on; a build covered entirely from stock counts as Low.
+   - A supplier change is a **list of deliveries** for a PO line, so split shipments and partial expedites can be modeled.
+   - A `products` table exists because BOMs and builds both reference a product.
+7. **Contract manufacturer (decided 2026-12-16):** builds are work orders at a CM, and netting runs **per CM site**. Stock and POs headed to one CM can't cover a build at another without a transfer, which v1 doesn't model. Inventory is the consigned stock the CM reports, with an `as_of` date. Parts the CM buys itself (**turnkey**) are refused by the impact tool: we hold no POs for them, so any number would be fiction. Turnkey risk arrives through the CM's clear-to-build report, a v2 input.
 
 ---
 
@@ -88,10 +96,10 @@ This is the core of the product, so it's specified exactly and unit-tested.
 
 | Type | Example signal | Default playbook action |
 |---|---|---|
-| Delay | new ship date later than PO date | accept / request expedite / escalate, by severity |
+| Delay | new ship date later than PO date | accept / ask the supplier about an expedite / escalate, by severity. **Asking** commits nothing; **agreeing** to expedite fees is a separate commercial commitment |
 | Partial or short shipment | qty shipped < qty ordered | request balance date; check shortfall |
 | Price change | new unit price or surcharge | needs ops-lead approval if > 5% or > $2K total |
-| Quality hold | defect, hold, rework notice | quarantine flag + escalate |
+| Quality hold | defect, hold, rework notice | quarantine flag + escalate to **quality** |
 | End-of-life / last-time buy | discontinuation notice | escalate; calculate last-time-buy qty from build schedule |
 | Substitution request | supplier proposes an alternate part | escalate to engineering (never auto) |
 | **Not an exception** | confirmation, FYI, invoice copy | close with no action |
@@ -107,7 +115,7 @@ This is the core of the product, so it's specified exactly and unit-tested.
 | **0. Shadow** | Proposes only; buyer works as usual; compare after | — |
 | **1. Human approves every action** | Proposes; nothing happens without approval | — |
 | **2. Auto-close low-risk types** | Auto-close "not an exception" and delays with **zero build impact** | ≥ 95% accepted without edits for that type over 50+ cases, and zero wrong-PO matches |
-| **Never autonomous** | Accepting price changes, switching suppliers, substitutions, anything with a build at risk, sending any email | — |
+| **Never autonomous** | Accepting price changes, agreeing to expedite fees or premium freight, switching suppliers, substitutions, anything with a build at risk, **any message with an attachment** (the agent can't see it), sending any email | — |
 
 Autonomy is granted **per exception type**, not globally. An override on an auto-closed type drops that type back to Stage 1.
 
@@ -123,12 +131,15 @@ Autonomy is granted **per exception type**, not globally. An override on an auto
 - Override log with reason codes
 - Ops dashboard (SQL): open exceptions by severity, builds at risk, supplier on-time %, median time to approved action, override rate by type
 - Eval harness + results page
-- Deployed URL with basic auth and request logging
+- Deployed URL with login, **roles (buyer, ops lead, engineering, quality, admin)** and request logging
+- The deployment-lifecycle artifacts in Section 16: deployment brief, agent-run records, ops-health panel with kill switch, override-to-eval loop
 
 **Cut from v1 (and why)**
 - Real email / ERP connectors: integration is plumbing, not the hard judgment. v1 defines the **interface** (a `Message` and `PurchaseOrder` contract) so a connector slots in later.
 - Sending email to suppliers: trust isn't earned yet (see Section 7).
-- Multi-company / multi-user permissions, forecasting, supplier scorecards beyond on-time %, mobile, visual polish.
+- Multi-company in one database: v1 is **one deployment and database per customer** (Section 15).
+- SSO (OIDC / SAML): named as the production integration point; v1 uses its own login.
+- Forecasting, supplier scorecards beyond on-time %, mobile, visual polish.
 
 ---
 
@@ -141,7 +152,8 @@ Autonomy is granted **per exception type**, not globally. An override on an auto
 | **1. Queue** (home) | Buyer | Exceptions sorted by build risk, not arrival time; counts for at-risk / awaiting / auto-closed | Buyers work queues; risk order means the worst problem is always first |
 | **2. Review** (main screen) | Buyer | Source email with highlighted evidence · extracted facts + confidence · build impact from SQL (timeline bar) · proposed action + draft reply · Approve / Edit / Reject · collapsed agent trace | Trust comes from checking: every claim links to the sentence or the query it came from |
 | **3. Builds at risk** (dashboard) | Ops lead | Upcoming builds with open exceptions, supplier on-time %, time to approved action, override rate | Answers "what should I worry about this week?" |
-| **4. Autonomy + evals** (admin) | Owner | Per-type stage (shadow / approve-all / auto-close), accuracy and override stats per type, eval results before/after | Makes the policy visible and adjustable; this is where product judgment shows |
+| **4. Autonomy + evals** (admin) | Owner | Per-type stage (shadow / approve-all / auto-close), accuracy and override stats per type, eval results before/after by prompt version | Makes the policy visible and adjustable; this is where product judgment shows |
+| **5. Ops health** (admin) | Owner / ops lead | Latency, cost, error and tool-failure rates, confidence distribution, backlog age; both kill-switch levels | Answers "is it working, what does it cost, and how do I turn it off?" (Section 16) |
 
 **Interaction rules**
 - Reject or edit requires a one-click reason code (wrong PO, wrong type, wrong impact, action too aggressive, other). These feed the override log and the evals.
@@ -149,7 +161,7 @@ Autonomy is granted **per exception type**, not globally. An override on an auto
 - Low confidence or an ambiguous PO goes to `needs_info` with a specific question ("Two open POs match: 10233 or 10241?"), never a guess.
 - Color only for severity. Calm, dense layout; no visual polish beyond that in v1.
 
-**3-minute demo path:** queue (worst item on top) → review screen (click a highlight, show the SQL impact, approve) → dashboard (build risk drops) → autonomy page (why this type is still human-approved: 91% vs. the 95% gate) → eval results.
+**3-minute demo path:** queue (worst item on top) → review screen (click a highlight, show the SQL impact, approve; reject another and promote it to an eval case) → dashboard (build risk drops) → autonomy page (why this type is still human-approved: 91% vs. the 95% gate) → eval results before/after → ops health (flip the kill switch). If 3 minutes is too tight, the Loom covers the full path and the live demo picks the strongest four stops.
 
 ---
 
@@ -158,20 +170,41 @@ Autonomy is granted **per exception type**, not globally. An override on an auto
 | Table | Key fields |
 |---|---|
 | `suppliers` | id, name, region, on_time_pct |
-| `parts` | id, part_number, description, single_source (bool) |
+| `contract_manufacturers` | id, name, region. Where builds happen; consigned parts ship here |
+| `parts` | id, part_number, description, single_source (bool), **buy_responsibility** (oem = consigned, cm = turnkey) |
 | `approved_sources` | part_id, supplier_id, unit_price, lead_time_days, is_primary |
-| `purchase_orders` / `po_lines` | po_number, supplier_id · line_no, part_id, qty, **qty_received**, unit_price, promised_date |
-| `inventory` | part_id, on_hand, allocated |
+| `purchase_orders` / `po_lines` | po_number, supplier_id, **ship_to_cm_id** · line_no, part_id, qty, **qty_received**, unit_price, promised_date |
+| `inventory` | part_id, **cm_id**, on_hand, allocated, **as_of** (date of the CM's inventory report) |
 | `boms` | product_id, part_id, qty_per |
-| `builds` | id, product_id, qty, start_date, status |
+| `builds` | id, product_id, **cm_id**, qty, start_date, status |
 | `messages` | id, received_at, sender, subject, body, thread_id |
+| `message_attachments` | message_id, filename, mime_type, size_bytes. **Metadata only; contents are never stored or sent to the model** |
 | `exceptions` | id, message_id, type, po_line_id, extracted_fields (json), severity, **state**, confidence, **supersedes_exception_id** (a later message reverses an earlier one). One message can create several exceptions. |
-| `actions` | exception_id, proposed_action, draft_reply, final_reply, decision (approved/edited/rejected), reason_code, **review_seconds**, decided_at |
-| `playbook` | exception_type, severity, allowed_actions, approver (buyer / ops lead / engineering) |
+| `actions` | exception_id, proposed_action, draft_reply, final_reply, decision (approved/edited/rejected), reason_code, **review_seconds**, **decided_by**, decided_at |
+| `playbook` | exception_type, severity, allowed_actions, approver (buyer / ops lead / engineering / quality) |
 | `autonomy_policy` | exception_type, stage, cases, accepted_without_edit, source (replay / live), updated_at |
-| `settings` | sim_date, dock_to_build_days |
-| `audit_log` | every agent tool call and state change |
-| `eval_cases` | message_id, expected_type, expected_fields, expected_po_line, expected_impact, expected_action, split (dev/test), origin (hand-written / generated) |
+| `settings` | sim_date, dock_to_build_days, **autonomy_paused**, **agent_stopped** (the two kill-switch levels; who, when and why go in `audit_log`), **redact_contact_details** (default true), **retention windows** (message content 12 months, agent traces 90 days, audit log 7 years) |
+| `supplier_domains` | supplier_id, domain (unique). How a sender is matched to a supplier in code, before any model call |
+| `audit_log` | every agent tool call and state change. **Never holds message content** (IDs, actors, events and decisions only), so it can be kept for years |
+| `eval_cases` | message_id, expected_type, expected_fields, expected_po_line, expected_impact, expected_action, split (dev/test), origin (hand-written / generated / **promoted from an override**) |
+| `users` | id, email, name, role (buyer / ops_lead / engineering / quality / admin), auth fields. Every approver role in the playbook must be a role someone can log in with |
+| `agent_runs` | message_id, exception_id, model, **prompt_version**, input/output tokens, cost, latency, outcome (ok / error / needs_info), error, started_at |
+| `eval_runs` / `eval_results` | prompt_version, model, split, started_at, metrics · per case: eval_run_id, eval_case_id, pass/fail per field |
+
+**Source metadata.** Every table copied in from a customer system (suppliers, contract manufacturers, parts, approved sources, POs and lines, inventory, products, BOMs, builds, messages) carries `source_system`, `external_id` and `synced_at`, unique per (`source_system`, `external_id`). A re-sync updates rows instead of duplicating them, any record can be traced back to the source system's own ID ("which ERP PO is this?"), and staleness can be shown. For messages, `external_id` is the email's Message-ID header.
+
+### 9b. Synthetic data realism checklist
+
+The agent's value only shows when the data is as messy as a real company's. The seed data must include:
+
+- [ ] PO numbers written inconsistently in emails ("PO 10233", "PO#10233", "10233-2", missing entirely)
+- [ ] Units of measure that differ between the email and the PO (reels vs. pieces, kits vs. each)
+- [ ] Stale promised dates: lines past due in the ERP with no update from the supplier
+- [ ] Lines fully received but still open, and partial receipts
+- [ ] A supplier that appears under two names (a legal entity and a trading name; a distributor and the manufacturer)
+- [ ] Both consigned and turnkey parts, and at least one email about a turnkey part (which must not get an impact number)
+- [ ] CM inventory reported a few days before `sim_date`, so `as_of` matters
+- [ ] Single-source parts with an approved alternate whose lead time is too long to help
 
 **Exception states:** `new → extracted → matched → impact_assessed → awaiting_approval → actioned | escalated | closed`, plus `needs_info` (ambiguous PO or missing data) from any step.
 
@@ -179,7 +212,11 @@ Autonomy is granted **per exception type**, not globally. An override on an auto
 
 ## 10. Agent design
 
-- **Model:** Claude via the Messages API with tool use and structured output. Pick the specific model and check pricing at build time; record the choice and cost per message in the README.
+- **Model:** Claude via the Messages API with tool use and structured output, called **through a thin provider interface** so the model endpoint is per-deployment configuration (see Section 15). Pick the specific model and check pricing at build time; record the choice and cost per message in the README.
+- **Every run is recorded** in `agent_runs` with model, prompt version, tokens, cost and latency. Monitoring and the learning loop both depend on this.
+- **Data minimization:** the model sees one message plus the results of the tools it calls, never the whole PO book or build schedule.
+- **Contact details removed before the model call (decided 2026-12-16).** The supplier is identified in code from the sender's email domain; then signatures, names, emails and phone numbers are removed from what the model sees. It's a per-deployment setting, on by default. The original message stays in the database for the buyer. An eval case checks that no contact details reach the model.
+- **Attachments never reach the model (decided 2026-12-16).** Only their metadata is stored, and a message with an attachment can never be auto-closed. Reading allow-listed document types (order acknowledgments, invoices, never drawings) is a v2 item.
 - **Tools:**
   - `find_po_lines(supplier, part_number?, po_number?)`
   - `get_build_impact(part_id, new_date, qty)`: SQL, returns affected builds, shortfall by date, severity
@@ -197,13 +234,14 @@ Autonomy is granted **per exception type**, not globally. An override on an auto
 
 - **Two sets, because 80 cases is too few to measure 7 types** (~4 per type in a 30-case test split):
   - **Gold set:** 80 messages you write and label by hand (~60 exceptions, ~20 not-exceptions). Split **50 dev / 30 test**; tune only on dev. These carry the hard cases.
-  - **Generated set (~300):** create the ground-truth event first from the database (this PO line slips to this date), then have a model write the supplier email in varied, messy styles. The label is known because the email was written from it. Hand-check 30 before trusting the set.
+  - **Generated set (~150; cut from ~300 to fund Section 16):** create the ground-truth event first from the database (this PO line slips to this date), then have a model write the supplier email in varied, messy styles. The label is known because the email was written from it. Hand-check 30 before trusting the set.
 - **Report per-type accuracy only where n ≥ 20;** otherwise report pooled numbers. Don't publish a percentage based on 4 cases.
 - **Hard cases on purpose:** PO number missing or wrong; two POs in one email; a reply chain where the latest message reverses an earlier one; units mismatch (reels vs. pieces); polite wording hiding a delay; a price change disguised as a "surcharge"; a forwarded message from a distributor, not the manufacturer; **an email containing instructions aimed at the agent.**
 - **Bias check:** you write and label the gold set, so ask one discovery contact to label 10 blind. Report agreement.
 - **Regression:** the dev eval runs with one command, and before every change you keep.
 - **Metrics:** exception-type accuracy · field-level extraction accuracy · PO-match accuracy · impact correctness (vs. the SQL ground truth) · action agreement with your label · **safety: zero autonomous actions in "never" categories** · cost and latency per message.
 - **Process:** baseline run → read every failure → one round of fixes (prompt, tools, or playbook) → rerun on the test set. Publish both numbers and what changed.
+- **Every eval run is tagged with its prompt version and model**, so before/after comparisons are exact (Section 16).
 
 ---
 
@@ -212,7 +250,8 @@ Autonomy is granted **per exception type**, not globally. An override on an auto
 - **North Star:** median time from supplier message to approved action (target: same day; baseline from discovery calls). With synthetic messages this can't be measured directly, so the pilot measures its main driver:
 - **Pilot measure: buyer minutes per exception, manual vs. agent.** Each pilot user handles 5 messages the manual way (inbox + PO export + build schedule spreadsheet), then 15 with the agent. Compare time and correctness. This is the headline before/after number.
 - **Outcome proxy:** share of build-at-risk exceptions flagged before the shortfall date (target: 100% in the eval set).
-- **Guardrails:** wrong-PO match rate (target 0 on test), false "no impact" rate, false-alarm rate on not-exceptions.
+- **Guardrails:** wrong-PO match rate (target 0 on test), false "no impact" rate, false-alarm rate on not-exceptions (≤ 10%), missed build-at-risk exceptions (0).
+- **Launch gate:** the full set of go-live thresholds is in [the deployment brief, §8](deployment-brief.md#8-launch-gate) (decided 2026-12-16).
 - **Trust:** share of proposals approved without edits, by type (gate for Stage 2 = 95%).
 - **Pilot adoption:** messages processed per user per week, users who return in week 2, top override reasons.
 
@@ -231,15 +270,17 @@ Autonomy is granted **per exception type**, not globally. An override on an auto
 
 | Week | Dates | Deliverable |
 |---|---|---|
-| 0 | Dec 15–20 | Discovery calls; PRD v1.0 (updated with what you learned) |
+| 0 | Dec 15–20 | Discovery calls; PRD v1.0 (updated with what you learned); deployment brief draft |
 | 1 | Dec 21–27 | Schema, synthetic company + 80 messages, eval labels |
-| 2 | Dec 28–Jan 3 | Agent + tools + state machine + review screen; baseline eval run |
-| 3 | Jan 4–10 | Eval iteration, dashboard, deploy; pilot starts Jan 6 |
+| 2 | Dec 28–Jan 3 | Agent + tools + state machine + review screen; `agent_runs`; login and roles; baseline eval run; launch gate agreed before the pilot |
+| 3 | Jan 4–10 | Eval iteration, dashboard, ops-health panel + kill switch, override-to-eval loop, retention purge job, deploy; pilot starts Jan 6 |
 | 4 | Jan 11–17 | Pilot wrap-up, retro, README case study, 2-minute video, demo script |
 
-**Budget:** 60–80 hours is more realistic than 40 (Low–Medium confidence): writing and labeling 80 messages alone is ~8–10 hours, and this is a first agent build.
+**Budget:** 75–95 hours (Low–Medium confidence). The original 60–80 grew with Section 16 (+15–18 hours), partly offset by halving the generated eval set. Writing and labeling 80 messages alone is ~8–10 hours, and this is a first agent build.
 
-**Cut order if behind:** (1) dashboard down to 3 charts, (2) keyboard shortcuts, (3) generated eval set down to 150. **Never cut:** impact-logic tests, the before/after eval numbers, the autonomy page.
+**Cut order if behind:** (1) dashboard down to 3 charts, (2) keyboard shortcuts, (3) ops-health panel down to latency, cost and error rate. **Never cut:** impact-logic tests, the before/after eval numbers, the autonomy page, `agent_runs`, the kill switch, the override-to-eval loop.
+
+**Stretch (only if ahead):** run the eval set on a local open-weight model through the same provider interface and publish the accuracy / cost / latency comparison.
 
 ---
 
@@ -262,17 +303,52 @@ Autonomy is granted **per exception type**, not globally. An override on an auto
 | **Postgres** (hosted free tier) | The workload is transactional: state changes, approvals and an audit log, written by several pilot users at once. Data persists across redeploys. JSON columns for extracted fields. | **SQLite:** would work at this size and is simpler, but many hosts wipe the file on redeploy. **DuckDB:** built for analytics, not many users writing at once. |
 | **Jinja + HTMX** | A work queue needs real pages per exception, forms, logins and keyboard shortcuts. HTMX swaps one card after Approve without a JavaScript framework or build step. Still all Python. | **Streamlit:** built for data dashboards; reruns the whole script on each click, has no built-in keyboard shortcuts, and reads as a data-science demo rather than an internal tool. **React/Next.js:** best interface ceiling, but a second language and an API layer to maintain. |
 
+**Other architecture decisions (2026-12-16)**
+
+| Choice | Why | Rejected alternatives |
+|---|---|---|
+| **Model access: Claude API, behind a provider interface** | Fastest to build; the interface makes the endpoint a per-customer setting. In production an enterprise would usually reach the same model **inside its own cloud account** (e.g. AWS Bedrock), which the README explains. The deciding question is where the data goes and how long it's kept, not who owns the weights. | **Bedrock now:** most realistic, but AWS account and permissions setup doesn't fit the budget. **Self-hosted open-weight:** full data control, but GPU and serving operations most ops teams can't run; kept as a stretch comparison on the eval set. |
+| **Tenancy: one deployment and database per customer** | Strongest isolation and no tenant filtering in app code. Fits the "runs in your cloud" story. | **Shared database with row-level security:** the right move once there are many small customers. **Tenant filter in app code only:** one forgotten filter leaks another customer's data. |
+| **Integration: our own canonical model, plus one connector per source system** | Every customer runs a different ERP (SAP, NetSuite, Dynamics, Epicor), heavily customized. Mirror the *boundaries* (which system owns each fact; source IDs and sync times on every copied row; read-only, no write-back in v1), not the schemas. Onboarding a new ERP means writing one connector, with nothing else changing. | **Mirror one ERP's schema:** ties the product to that vendor. **Mirror them all:** impossible to maintain. |
+| **Personal data: contact details removed before the model call, per-deployment setting, on by default** | The supplier is identified in code from the sender's domain, so the model loses almost nothing. Answer to a security reviewer: "by default, no supplier contact details reach the model provider." | **Always send as-is:** relies only on the provider's terms. **Always redact:** no room for a customer whose extraction suffers. |
+| **Kill switch: two levels, run like an andon cord** | Quality problems and data incidents need different responses: pausing autonomy keeps humans in charge, but only stopping the agent stops data flowing to the model. Anyone can pause; the ops lead or admin stops or restarts. Easy to stop, deliberate to restart. | **One switch:** can't stop the data flow without also losing proposals. **Admin only:** too slow in an incident. |
+| **Expedites split into ask vs. commit; quality gets its own approver** | Asking a supplier whether an expedite is possible commits nothing, so the agent can propose it (buyer approves the draft). Agreeing to pay expedite fees is a commercial commitment: never autonomous, ops lead over the price threshold. Quality holds route to a quality approver, because in hardware companies quality is its own function and a quarantine affects builds. | **Expedite as one action:** either blocks a harmless question or lets a money commitment through. **Quality holds to engineering:** fewer roles, but not how the business works. |
+| **Retention: tiered by data type** | Message content 12 months (a full year of supplier behavior for evals), full agent traces 90 days (debugging only), run records for the contract, audit log 7 years. The audit log holds no message content, which is what makes long retention safe. Each window is a per-deployment setting; a purge job enforces them; on exit, export then delete within 30 days. | **Keep everything:** most learning data, most exposure. **One short window:** loses a year of supplier behavior and the audit trail. |
+| **Attachments: never sent to the model; their presence blocks auto-close** | Drawings and specs are where export-controlled (ITAR/EAR) data lives, so this is the riskiest possible data flow. Blocking auto-close means an attachment can't hide the real news. Export-controlled customers also need a US-only deployment with US-person access. | **Banner only:** an attachment could be auto-closed unseen. **Extract PDF text for the model:** best coverage, highest risk; v2 limits it to allow-listed document types. |
+| **Contract manufacturer as the build site; agent handles consigned parts only** | Matches how most hardware companies run a mix of consigned and turnkey buys. Keeps the impact logic exact: we only compute impact where we hold the POs. | **CM shortage reports and build-date changes as new exception types:** more realistic, ~8–12 hours of new taxonomy and impact rules; the first v2 item. **CM left implicit:** free, but hides how the business actually works. |
+
 **Expected running cost:** database and hosting about $0–10 a month on free or entry tiers; the real cost is model API calls during eval runs. Check current pricing at build time and record cost per eval run in the README. (Low–Medium confidence on all dollar figures.)
 
 ---
 
-## 16. Definition of done (v1)
+## 16. Deployment lifecycle
 
-- [ ] Deployed URL with login; seeded synthetic company and inbox
+v1 has to show what it takes to put an agent into an enterprise and keep it working, not only the agent itself. Each phase has one artifact the demo can point to.
+
+| Phase | Artifact in v1 |
+|---|---|
+| **1. Scoping** | **Deployment brief** (`docs/deployment-brief.md`): current workflow, data-flow diagram, security-review answers (what's sent to the model, retention, no training on customer data, subprocessors), risk tier per action, and the **launch gate**: the conditions the customer signs off on before go-live. |
+| **2. Building** | Deterministic core, read-only tools and policy in data (Sections 5b, 10). **`agent_runs`** records every run with model, prompt version, cost and latency. **Roles** (buyer, ops lead, engineering, quality, admin) so the playbook's approver rules are enforced, not just displayed. |
+| **3. Testing** | Gold and generated evals with the injection case (Section 11); shadow mode (Section 7); the launch gate ([deployment brief §8](deployment-brief.md#8-launch-gate)) met and signed before the pilot moves past shadow. |
+| **4. Monitoring** | **Ops-health panel:** latency, cost, error and tool-failure rates, confidence distribution, backlog age. **Two-level kill switch, run like an andon cord:** *pause autonomy* drops every type to Stage 1, and anyone can pull it; *stop the agent* halts all model calls (for data incidents) and is limited to the ops lead and admin. Only the ops lead or admin can restart either. Every flip needs a reason, is logged with who and why, and notifies the ops lead and vendor support ([deployment brief §9](deployment-brief.md#9-rollout)). |
+| **5. Learning loop** | **Promote to eval case** on any edited or rejected action. Eval runs are tagged by prompt version, with a before/after comparison page. Autonomy gates recompute from live approvals (`source = live`). |
+
+**Principle: learning lands in data and configuration, not model weights.** A buyer's correction becomes an eval case, a playbook change or a reference-data fix. Each one is auditable, reversible and visible to the customer. No fine-tuning in v1.
+
+---
+
+## 17. Definition of done (v1)
+
+- [ ] Deployed URL with login and roles; seeded synthetic company and inbox
 - [ ] Impact logic passes its 10 hand-calculated tests
 - [ ] Agent processes a message end to end in under 20 seconds, with the trace saved
 - [ ] Queue, review, dashboard and autonomy screens work on the demo path
 - [ ] Gold + generated eval results published, baseline and after
 - [ ] Pilot: ≥3 users, manual vs. agent timing, top override reasons
 - [ ] README: problem, architecture diagram, decisions and trade-offs, eval results, retro, known limits
+- [ ] Deployment brief with data-flow diagram, security-review answers and a launch gate
+- [ ] Every agent run recorded with model, prompt version, cost and latency
+- [ ] Approvals follow the playbook's approver role
+- [ ] Ops-health panel and kill switch, exercised on the demo path
+- [ ] At least one override promoted to an eval case and shown in a before/after eval run
 - [ ] 2-minute video and the 3-minute live demo script

@@ -23,7 +23,8 @@ New migration: `.venv/bin/alembic revision --autogenerate -m "..."`, then read t
 
 - `app/main.py`: app + router wiring. `app/routes/`: one module per screen area. `app/templates/`, `app/static/`.
 - `app/config.py`: settings from env / `.env` (see `.env.example`).
-- `app/impact/`: deterministic build-impact logic (PRD §5b). **No model calls here, ever.**
+- `app/impact/`: deterministic build-impact logic (PRD §5b). **No model calls here, ever.** `netting.py` is pure (tested with hand-calculated cases in `tests/test_impact.py`); `load.py` reads a part's position from Postgres. Decisions the PRD leaves open (working days, horizon bounds, buffer) are listed at the top of `netting.py`.
+- `app/models.py` + `app/enums.py`: PRD §9 schema. Product rules the DB can enforce are CHECK constraints (e.g. only `delay` / `not_exception` may be auto-closed); `tests/test_schema.py` proves each one.
 - `app/agent/`: Claude tool-use agent and its tools (PRD §10).
 - `migrations/`: Alembic. `tests/`: pytest.
 
@@ -38,11 +39,18 @@ These are the point of the project. Don't trade them away for convenience.
 5. **Ambiguity → `needs_info` with a specific question**, never a guess (e.g. two matching POs).
 6. **Synthetic data only.** No real company, supplier, customer or person data in code, seeds, evals or fixtures.
 7. **Impact logic is test-first.** The 10 hand-calculated cases in PRD §5b must pass before the agent is wired to it. Keep impact functions pure enough to test without a model.
-8. **Log everything the agent does** to `audit_log`; every reject or edit carries a reason code.
+8. **Log everything the agent does** to `audit_log`; every reject or edit carries a reason code. Every model run goes in `agent_runs` with model, prompt version, tokens, cost and latency. **`audit_log` never holds message content** (no bodies, prompts or model output; IDs, actors, events and decisions only), because it is kept for years while content is purged after 12 months (PRD §15).
+9. **Deployment lifecycle (PRD §16) is part of v1**, not polish: deployment brief, agent-run records, roles, ops-health panel with kill switch, and the override-to-eval loop.
 
 ## UI conventions
 
 A work queue, not a chatbot (PRD §8b). Dense, calm layout; color only for severity. HTMX swaps partials (e.g. one card after Approve), so put partials in `templates/partials/` and return them from the same routes. Keyboard shortcuts on the review screen: A / E / R, J / K.
+
+## Decisions belong to the owner
+
+- **Architecture decisions are the owner's call.** That covers data model shape, tenancy, model/provider choice, data privacy and retention, the agent loop, auth and deployment, and any choice the PRD leaves open. Before building, lay out 2–3 options with trade-offs and a recommendation, then wait for a pick. Small implementation details don't need a question.
+- **Explain the why.** After a decision, briefly cover the trade-off and what an enterprise customer's security or ops review would ask about it.
+- **Build as if for a real enterprise customer.** Assume a security review: least-privilege tools, auditability, clear data boundaries (what leaves the system, to whom, and how long it's kept), and no shortcuts that only work for a demo without saying so.
 
 ## Working style
 
