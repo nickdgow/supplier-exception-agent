@@ -1,8 +1,409 @@
-"""ORM models. Tables are specified in docs/PRD.md §9; add them here, then generate a migration.
+"""ORM models for PRD §9. Product rules that the database can enforce are CHECK constraints here.
 
-Import every model module here so Alembic autogenerate sees it.
+Tables copied in from a customer system (ERP, PLM, inbox, CM reports) carry SourceMixin: which
+system the row came from, its ID there, and when it was synced. The schema is our own canonical
+model; per-system connectors map into it (PRD §15). Nothing here is written back to a source.
+
+After changing a model: `alembic revision --autogenerate -m "..."`, read the file, then upgrade.
 """
 
-from app.db import Base
+from datetime import date, datetime
+from decimal import Decimal
+from enum import StrEnum
+from typing import Any
 
-__all__ = ["Base"]
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db import Base
+from app.enums import (
+    AUTO_CLOSABLE_TYPES,
+    Approver,
+    AutonomyStage,
+    BuildStatus,
+    BuyResponsibility,
+    Decision,
+    EvalOrigin,
+    EvalSplit,
+    ExceptionState,
+    ExceptionType,
+    PolicySource,
+    ReasonCode,
+    Severity,
+)
+
+__all__ = [
+    "Base",
+    "Supplier",
+    "ContractManufacturer",
+    "Part",
+    "ApprovedSource",
+    "PurchaseOrder",
+    "POLine",
+    "Inventory",
+    "Product",
+    "BomLine",
+    "Build",
+    "Message",
+    "SupplierException",
+    "Action",
+    "Playbook",
+    "AutonomyPolicy",
+    "Settings",
+    "AuditLog",
+    "EvalCase",
+]
+
+
+def _in(column: str, values: type[StrEnum] | tuple[StrEnum, ...]) -> str:
+    return f"{column} IN ({', '.join(f"'{v.value}'" for v in values)})"
+
+
+def _created_at() -> Mapped[datetime]:
+    return mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class SourceMixin:
+    """Where a synced row came from. Unique per (source_system, external_id) so re-syncs upsert."""
+
+    source_system: Mapped[str] = mapped_column(String(50), server_default="manual")
+    external_id: Mapped[str | None] = mapped_column(String(200))
+    synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+def _source_unique() -> UniqueConstraint:
+    return UniqueConstraint("source_system", "external_id")
+
+
+# --- Supply side -------------------------------------------------------------
+
+
+class Supplier(SourceMixin, Base):
+    __tablename__ = "suppliers"
+    __table_args__ = (
+        CheckConstraint("on_time_pct BETWEEN 0 AND 100", name="on_time_pct_range"),
+        _source_unique(),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(200), unique=True)
+    region: Mapped[str | None] = mapped_column(String(50))
+    on_time_pct: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+
+
+class ContractManufacturer(SourceMixin, Base):
+    """Where builds happen. Consigned parts ship here; inventory is the stock held here."""
+
+    __tablename__ = "contract_manufacturers"
+    __table_args__ = (_source_unique(),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(200), unique=True)
+    region: Mapped[str | None] = mapped_column(String(50))
+
+
+class Part(SourceMixin, Base):
+    __tablename__ = "parts"
+    __table_args__ = (
+        CheckConstraint(
+            _in("buy_responsibility", BuyResponsibility), name="buy_responsibility_valid"
+        ),
+        _source_unique(),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    part_number: Mapped[str] = mapped_column(String(100), unique=True)
+    description: Mapped[str | None] = mapped_column(Text)
+    single_source: Mapped[bool] = mapped_column(server_default=text("false"))
+    buy_responsibility: Mapped[str] = mapped_column(
+        String(10), server_default=BuyResponsibility.OEM.value
+    )
+
+
+class ApprovedSource(SourceMixin, Base):
+    __tablename__ = "approved_sources"
+    __table_args__ = (
+        UniqueConstraint("part_id", "supplier_id"),
+        CheckConstraint("lead_time_days >= 0", name="lead_time_nonneg"),
+        CheckConstraint("unit_price >= 0", name="unit_price_nonneg"),
+        # At most one primary source per part.
+        Index(
+            "uq_approved_sources_one_primary",
+            "part_id",
+            unique=True,
+            postgresql_where=text("is_primary"),
+        ),
+        _source_unique(),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    part_id: Mapped[int] = mapped_column(ForeignKey("parts.id"))
+    supplier_id: Mapped[int] = mapped_column(ForeignKey("suppliers.id"))
+    unit_price: Mapped[Decimal] = mapped_column(Numeric(12, 4))
+    lead_time_days: Mapped[int]
+    is_primary: Mapped[bool] = mapped_column(server_default=text("false"))
+
+
+class PurchaseOrder(SourceMixin, Base):
+    __tablename__ = "purchase_orders"
+    __table_args__ = (_source_unique(),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    po_number: Mapped[str] = mapped_column(String(50), unique=True)
+    supplier_id: Mapped[int] = mapped_column(ForeignKey("suppliers.id"))
+    # v1: every PO we place is for consigned parts, shipped straight to the CM.
+    ship_to_cm_id: Mapped[int] = mapped_column(ForeignKey("contract_manufacturers.id"), index=True)
+    order_date: Mapped[date | None] = mapped_column(Date)
+
+
+class POLine(SourceMixin, Base):
+    __tablename__ = "po_lines"
+    __table_args__ = (
+        UniqueConstraint("po_id", "line_no"),
+        CheckConstraint("qty > 0", name="qty_positive"),
+        CheckConstraint("qty_received >= 0 AND qty_received <= qty", name="qty_received_range"),
+        CheckConstraint("unit_price >= 0", name="unit_price_nonneg"),
+        _source_unique(),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    po_id: Mapped[int] = mapped_column(ForeignKey("purchase_orders.id"))
+    line_no: Mapped[int]
+    part_id: Mapped[int] = mapped_column(ForeignKey("parts.id"), index=True)
+    qty: Mapped[int]
+    qty_received: Mapped[int] = mapped_column(server_default=text("0"))
+    unit_price: Mapped[Decimal] = mapped_column(Numeric(12, 4))
+    promised_date: Mapped[date] = mapped_column(Date)
+
+
+class Inventory(SourceMixin, Base):
+    """Consigned stock at one CM, as of the CM's last inventory report."""
+
+    __tablename__ = "inventory"
+    __table_args__ = (
+        CheckConstraint("on_hand >= 0", name="on_hand_nonneg"),
+        CheckConstraint("allocated >= 0 AND allocated <= on_hand", name="allocated_range"),
+        _source_unique(),
+    )
+
+    part_id: Mapped[int] = mapped_column(ForeignKey("parts.id"), primary_key=True)
+    cm_id: Mapped[int] = mapped_column(ForeignKey("contract_manufacturers.id"), primary_key=True)
+    on_hand: Mapped[int] = mapped_column(server_default=text("0"))
+    allocated: Mapped[int] = mapped_column(server_default=text("0"))
+    as_of: Mapped[date] = mapped_column(Date)  # date of the CM report; shows how stale stock is
+
+
+# --- Demand side -------------------------------------------------------------
+
+
+class Product(SourceMixin, Base):
+    """Not listed in PRD §9, but boms and builds both reference a product."""
+
+    __tablename__ = "products"
+    __table_args__ = (_source_unique(),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    sku: Mapped[str] = mapped_column(String(100), unique=True)
+    name: Mapped[str] = mapped_column(String(200))
+
+
+class BomLine(SourceMixin, Base):
+    __tablename__ = "boms"
+    __table_args__ = (CheckConstraint("qty_per > 0", name="qty_per_positive"), _source_unique())
+
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id"), primary_key=True)
+    part_id: Mapped[int] = mapped_column(ForeignKey("parts.id"), primary_key=True, index=True)
+    qty_per: Mapped[int]
+
+
+class Build(SourceMixin, Base):
+    """A work order at a contract manufacturer."""
+
+    __tablename__ = "builds"
+    __table_args__ = (
+        CheckConstraint("qty > 0", name="qty_positive"),
+        CheckConstraint(_in("status", BuildStatus), name="status_valid"),
+        _source_unique(),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id"), index=True)
+    cm_id: Mapped[int] = mapped_column(ForeignKey("contract_manufacturers.id"), index=True)
+    qty: Mapped[int]
+    start_date: Mapped[date] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(20), server_default=BuildStatus.PLANNED.value)
+
+
+# --- Messages, exceptions, decisions ------------------------------------------
+
+
+class Message(SourceMixin, Base):
+    """external_id holds the email Message-ID header, so the same email is never ingested twice."""
+
+    __tablename__ = "messages"
+    __table_args__ = (_source_unique(),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    sender: Mapped[str] = mapped_column(String(320))
+    subject: Mapped[str] = mapped_column(Text)
+    body: Mapped[str] = mapped_column(Text)
+    thread_id: Mapped[str | None] = mapped_column(String(200), index=True)
+
+
+class SupplierException(Base):
+    __tablename__ = "exceptions"
+    __table_args__ = (
+        CheckConstraint(_in("type", ExceptionType), name="type_valid"),
+        CheckConstraint(_in("state", ExceptionState), name="state_valid"),
+        CheckConstraint(_in("severity", Severity), name="severity_valid"),
+        CheckConstraint("confidence BETWEEN 0 AND 1", name="confidence_range"),
+        CheckConstraint("supersedes_exception_id <> id", name="not_self_superseding"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    message_id: Mapped[int] = mapped_column(ForeignKey("messages.id"), index=True)
+    type: Mapped[str] = mapped_column(String(30))
+    po_line_id: Mapped[int | None] = mapped_column(ForeignKey("po_lines.id"), index=True)
+    extracted_fields: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, server_default=text("'{}'::jsonb")
+    )
+    severity: Mapped[str | None] = mapped_column(String(10))
+    state: Mapped[str] = mapped_column(String(30), server_default=ExceptionState.NEW.value)
+    confidence: Mapped[Decimal | None] = mapped_column(Numeric(4, 3))
+    supersedes_exception_id: Mapped[int | None] = mapped_column(ForeignKey("exceptions.id"))
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class Action(Base):
+    __tablename__ = "actions"
+    __table_args__ = (
+        CheckConstraint(_in("decision", Decision), name="decision_valid"),
+        CheckConstraint(_in("reason_code", ReasonCode), name="reason_code_valid"),
+        # PRD §8b: an edit or rejection always carries a reason code.
+        CheckConstraint(
+            "decision NOT IN ('edited', 'rejected') OR reason_code IS NOT NULL",
+            name="reason_required_for_edit_or_reject",
+        ),
+        CheckConstraint("review_seconds >= 0", name="review_seconds_nonneg"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    exception_id: Mapped[int] = mapped_column(ForeignKey("exceptions.id"), index=True)
+    proposed_action: Mapped[str] = mapped_column(Text)
+    draft_reply: Mapped[str | None] = mapped_column(Text)
+    final_reply: Mapped[str | None] = mapped_column(Text)
+    decision: Mapped[str | None] = mapped_column(String(10))
+    reason_code: Mapped[str | None] = mapped_column(String(30))
+    review_seconds: Mapped[int | None]
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _created_at()
+
+
+# --- Policy and configuration ---------------------------------------------------
+
+
+class Playbook(Base):
+    __tablename__ = "playbook"
+    __table_args__ = (
+        UniqueConstraint("exception_type", "severity"),
+        CheckConstraint(_in("exception_type", ExceptionType), name="type_valid"),
+        CheckConstraint(_in("severity", Severity), name="severity_valid"),
+        CheckConstraint(_in("approver", Approver), name="approver_valid"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    exception_type: Mapped[str] = mapped_column(String(30))
+    severity: Mapped[str] = mapped_column(String(10))
+    allowed_actions: Mapped[list[str]] = mapped_column(JSONB)
+    approver: Mapped[str] = mapped_column(String(20))
+
+
+class AutonomyPolicy(Base):
+    __tablename__ = "autonomy_policy"
+    __table_args__ = (
+        CheckConstraint(_in("exception_type", ExceptionType), name="type_valid"),
+        CheckConstraint(_in("stage", AutonomyStage), name="stage_valid"),
+        CheckConstraint(_in("source", PolicySource), name="source_valid"),
+        CheckConstraint(
+            "cases >= 0 AND accepted_without_edit >= 0 AND accepted_without_edit <= cases",
+            name="counts_valid",
+        ),
+        # PRD §7: only "not an exception" and delays may ever be auto-closed.
+        CheckConstraint(
+            f"stage <> 'auto_close' OR {_in('exception_type', AUTO_CLOSABLE_TYPES)}",
+            name="auto_close_only_allowed_types",
+        ),
+    )
+
+    exception_type: Mapped[str] = mapped_column(String(30), primary_key=True)
+    stage: Mapped[str] = mapped_column(String(20), server_default=AutonomyStage.SHADOW.value)
+    cases: Mapped[int] = mapped_column(server_default=text("0"))
+    accepted_without_edit: Mapped[int] = mapped_column(server_default=text("0"))
+    source: Mapped[str] = mapped_column(String(10), server_default=PolicySource.REPLAY.value)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class Settings(Base):
+    """Single-row table (id is always 1): the simulation clock and planning constants."""
+
+    __tablename__ = "settings"
+    __table_args__ = (
+        CheckConstraint("id = 1", name="single_row"),
+        CheckConstraint("dock_to_build_days >= 0", name="dock_to_build_nonneg"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    sim_date: Mapped[date] = mapped_column(Date)
+    dock_to_build_days: Mapped[int] = mapped_column(server_default=text("5"))
+
+
+class AuditLog(Base):
+    __tablename__ = "audit_log"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    at: Mapped[datetime] = _created_at()
+    actor: Mapped[str] = mapped_column(String(50))  # "agent", "system", or a user id
+    event: Mapped[str] = mapped_column(String(100))  # e.g. "tool_call", "state_change"
+    exception_id: Mapped[int | None] = mapped_column(ForeignKey("exceptions.id"), index=True)
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+
+
+class EvalCase(Base):
+    __tablename__ = "eval_cases"
+    __table_args__ = (
+        CheckConstraint(_in("expected_type", ExceptionType), name="type_valid"),
+        CheckConstraint(_in("split", EvalSplit), name="split_valid"),
+        CheckConstraint(_in("origin", EvalOrigin), name="origin_valid"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    message_id: Mapped[int] = mapped_column(ForeignKey("messages.id"), index=True)
+    expected_type: Mapped[str] = mapped_column(String(30))
+    expected_fields: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, server_default=text("'{}'::jsonb")
+    )
+    expected_po_line_id: Mapped[int | None] = mapped_column(ForeignKey("po_lines.id"))
+    expected_impact: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    expected_action: Mapped[str | None] = mapped_column(Text)
+    split: Mapped[str] = mapped_column(String(10))
+    origin: Mapped[str] = mapped_column(String(20))

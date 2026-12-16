@@ -1,0 +1,97 @@
+"""Fixed vocabularies from the PRD. Stored as text with CHECK constraints (see app/models.py)."""
+
+from enum import StrEnum
+
+
+class ExceptionType(StrEnum):  # PRD §6
+    DELAY = "delay"
+    PARTIAL_SHIPMENT = "partial_shipment"
+    PRICE_CHANGE = "price_change"
+    QUALITY_HOLD = "quality_hold"
+    END_OF_LIFE = "end_of_life"
+    SUBSTITUTION = "substitution"
+    NOT_EXCEPTION = "not_exception"
+
+
+class ExceptionState(StrEnum):  # PRD §9
+    NEW = "new"
+    EXTRACTED = "extracted"
+    MATCHED = "matched"
+    IMPACT_ASSESSED = "impact_assessed"
+    AWAITING_APPROVAL = "awaiting_approval"
+    ACTIONED = "actioned"
+    ESCALATED = "escalated"
+    CLOSED = "closed"
+    NEEDS_INFO = "needs_info"
+
+
+class Severity(StrEnum):  # PRD §5b
+    NONE = "none"
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+
+
+class Decision(StrEnum):
+    APPROVED = "approved"
+    EDITED = "edited"
+    REJECTED = "rejected"
+
+
+class ReasonCode(StrEnum):  # PRD §8b
+    WRONG_PO = "wrong_po"
+    WRONG_TYPE = "wrong_type"
+    WRONG_IMPACT = "wrong_impact"
+    ACTION_TOO_AGGRESSIVE = "action_too_aggressive"
+    OTHER = "other"
+
+
+class Approver(StrEnum):
+    BUYER = "buyer"
+    OPS_LEAD = "ops_lead"
+    ENGINEERING = "engineering"
+    QUALITY = "quality"  # quality holds: quality has its own approval path
+
+
+class AutonomyStage(StrEnum):  # PRD §7
+    SHADOW = "shadow"
+    APPROVE_ALL = "approve_all"
+    AUTO_CLOSE = "auto_close"
+
+
+# PRD §7: only these types may ever reach Stage 2 (auto-close).
+AUTO_CLOSABLE_TYPES = (ExceptionType.NOT_EXCEPTION, ExceptionType.DELAY)
+
+
+class PolicySource(StrEnum):
+    REPLAY = "replay"
+    LIVE = "live"
+
+
+class BuyResponsibility(StrEnum):
+    """Who places the POs for a part (PRD §9). The agent only handles parts we buy."""
+
+    OEM = "oem"  # consigned: we buy it and ship it to the contract manufacturer
+    CM = "cm"  # turnkey: the contract manufacturer buys it under its own POs
+
+
+class BuildStatus(StrEnum):
+    PLANNED = "planned"
+    RELEASED = "released"
+    IN_PROGRESS = "in_progress"
+    COMPLETED = "completed"
+    CANCELLED = "cancelled"
+
+
+# Builds whose parts are still to be supplied, so they count as demand in impact (PRD §5b).
+DEMAND_BUILD_STATUSES = (BuildStatus.PLANNED, BuildStatus.RELEASED)
+
+
+class EvalSplit(StrEnum):
+    DEV = "dev"
+    TEST = "test"
+
+
+class EvalOrigin(StrEnum):
+    HAND_WRITTEN = "hand_written"
+    GENERATED = "generated"

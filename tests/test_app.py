@@ -12,7 +12,7 @@ def test_queue_page_renders(client):
     assert "sim date 2027-02-10" in resp.text
 
 
-def test_healthz_db(client, db_available):
+def test_healthz_db(client, db_engine):
     resp = client.get("/healthz/db")
     assert resp.status_code == 200
     assert resp.json()["db"] == "ok"
