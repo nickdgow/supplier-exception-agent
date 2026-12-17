@@ -4,8 +4,10 @@ No test here calls a real model. The writers are tested against a fake HTTP tran
 """
 
 import email
+import io
 import json
 import re
+import urllib.error
 from email import policy
 from pathlib import Path
 
@@ -17,7 +19,13 @@ from evals.emailgen.generate import generate
 from evals.emailgen.prompt import PROMPT_VERSION, build_prompt
 from evals.emailgen.roughen import roughen
 from evals.emailgen.style import StyleCard, assign_styles
-from evals.emailgen.writer import GoogleWriter, OpenAIWriter, writer_from_env
+from evals.emailgen.writer import (
+    GoogleWriter,
+    OpenAIWriter,
+    QuotaExhausted,
+    with_retries,
+    writer_from_env,
+)
 
 CARDS = Path(__file__).resolve().parents[1] / "evals" / "owner_set" / "situations.toml"
 
@@ -168,6 +176,26 @@ def test_the_prompt_never_names_an_exception_type(tmp_path):
     for t in ExceptionType:
         assert t.value not in prompt
         assert t.value.replace("_", " ") not in prompt
+
+
+def test_the_prompt_gives_the_emails_own_date_so_quoted_mail_can_come_before_it(tmp_path):
+    # Seen in the first run: a forwarded message dated after the email forwarding it.
+    prompt = build_prompt(_one(tmp_path), _style())
+
+    assert "Monday 8 February 2027" in prompt
+    assert "earlier than" in prompt
+
+
+def test_the_prompt_forbids_inventing_identifiers_or_consequences(tmp_path):
+    # Seen in the first run: an invented PO number and an invented build stoppage.
+    prompt = build_prompt(_one(tmp_path), _style())
+
+    assert "Don't invent PO numbers" in prompt
+    assert "consequences" in prompt
+
+
+def test_the_prompt_asks_for_obviously_fictional_third_parties(tmp_path):
+    assert "obviously fictional" in build_prompt(_one(tmp_path), _style())
 
 
 def test_the_prompt_is_versioned():
@@ -364,3 +392,202 @@ def test_the_saved_email_is_roughened_but_keeps_its_facts(tmp_path):
     saved = msg.get_body().get_content()
     assert saved.strip() != raw_body.strip()
     assert "PO 10270" in saved
+
+
+def test_regenerating_one_email_keeps_the_style_it_had_in_the_full_set(tmp_path):
+    # A rejected draft is deleted and regenerated alone; its style card must not change.
+    situations = _situations(tmp_path, 6)
+    full = assign_styles(situations, seed=11)
+    out = tmp_path / "drafts"
+
+    generate([situations[3]], FakeWriter(), out, seed=11, style_pool=situations)
+
+    entry = json.loads((out / "manifest.json").read_text())["emails"]["S04"]
+    assert entry["style"]["format"] == full["S04"].format
+    assert entry["style"]["quirks"] == list(full["S04"].quirks)
+
+
+class FailsOnSecondCall(FakeWriter):
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def write(self, prompt: str) -> str:
+        self.calls += 1
+        if self.calls == 2:
+            raise TimeoutError("the model took too long")
+        return super().write(prompt)
+
+
+def test_a_failed_run_still_records_the_provenance_of_drafts_already_written(tmp_path):
+    situations = _situations(tmp_path, 3)
+    out = tmp_path / "drafts"
+
+    with pytest.raises(TimeoutError):
+        generate(situations, FailsOnSecondCall(), out, seed=11)
+
+    written = sorted(p.stem for p in out.glob("*.eml"))
+    recorded = sorted(json.loads((out / "manifest.json").read_text())["emails"])
+    assert written == recorded == ["S01"]
+
+
+def _http_error(code: int) -> urllib.error.HTTPError:
+    return urllib.error.HTTPError("https://example.invalid", code, "error", {}, None)
+
+
+class Flaky:
+    """Fails with the given errors in turn, then answers."""
+
+    def __init__(self, *errors: Exception) -> None:
+        self.errors = list(errors)
+        self.calls = 0
+
+    def __call__(self, url: str, headers: dict, body: dict) -> dict:
+        self.calls += 1
+        if self.errors:
+            raise self.errors.pop(0)
+        return {"choices": [{"message": {"content": "Subject: ok\n\nbody"}}]}
+
+
+@pytest.mark.parametrize("code", [429, 500, 503])
+def test_an_overloaded_model_is_retried_with_growing_waits(code):
+    waits: list[float] = []
+    post = with_retries(Flaky(_http_error(code), _http_error(code)), sleep=waits.append)
+
+    data = post("u", {}, {})
+
+    assert data["choices"][0]["message"]["content"] == "Subject: ok\n\nbody"
+    assert len(waits) == 2 and waits[1] > waits[0]
+
+
+def test_retries_give_up_after_the_last_attempt():
+    flaky = Flaky(*[_http_error(503)] * 10)
+    post = with_retries(flaky, sleep=lambda _: None, attempts=4)
+
+    with pytest.raises(urllib.error.HTTPError):
+        post("u", {}, {})
+    assert flaky.calls == 4
+
+
+@pytest.mark.parametrize("code", [400, 401, 403, 404])
+def test_a_request_error_is_not_retried(code):
+    # A bad key or model name won't fix itself; fail at once with the provider's message.
+    flaky = Flaky(_http_error(code))
+    post = with_retries(flaky, sleep=lambda _: None)
+
+    with pytest.raises(urllib.error.HTTPError):
+        post("u", {}, {})
+    assert flaky.calls == 1
+
+
+def test_a_timeout_is_retried():
+    flaky = Flaky(TimeoutError("slow"))
+    post = with_retries(flaky, sleep=lambda _: None)
+
+    post("u", {}, {})
+    assert flaky.calls == 2
+
+
+def test_progress_is_reported_as_each_email_is_written(tmp_path):
+    situations = _situations(tmp_path, 3)
+    lines: list[str] = []
+
+    generate(situations, FakeWriter(), tmp_path / "drafts", seed=11, log=lines.append)
+
+    assert len(lines) == 3
+    assert [line.split()[0] for line in lines] == ["[1/3]", "[2/3]", "[3/3]"]
+    assert "S02" in lines[1]
+
+
+def test_the_models_raw_text_is_kept_beside_each_draft(tmp_path):
+    # So roughening can be re-tuned later without calling the model again.
+    situations, out = _run(tmp_path)
+
+    raw = (out / "raw" / "S01.txt").read_text()
+    assert raw == FakeWriter().write(build_prompt(situations[0], _full_styles(situations)["S01"]))
+
+
+def _full_styles(situations):
+    return assign_styles(situations, seed=11)
+
+
+def test_roughening_is_light_by_default():
+    from evals.emailgen.generate import ROUGH_RATE
+
+    assert ROUGH_RATE <= 0.03
+
+
+def _quota_error(retry_delay: str) -> urllib.error.HTTPError:
+    body = {
+        "error": {
+            "code": 429,
+            "message": "You exceeded your current quota.",
+            "details": [
+                {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": retry_delay}
+            ],
+        }
+    }
+    return urllib.error.HTTPError(
+        "https://example.invalid",
+        429,
+        "Too Many Requests",
+        {},
+        io.BytesIO(json.dumps(body).encode()),
+    )
+
+
+def test_a_daily_cap_stops_at_once_with_the_wait_in_the_message():
+    # Seen: four minutes of retries against a free-tier cap that resets in 9.5 hours.
+    waits: list[float] = []
+    flaky = Flaky(_quota_error("34180s"))
+    post = with_retries(flaky, sleep=waits.append)
+
+    with pytest.raises(QuotaExhausted, match="9.5 hours"):
+        post("u", {}, {})
+    assert flaky.calls == 1
+    assert waits == []
+
+
+def test_a_short_rate_limit_is_still_retried():
+    flaky = Flaky(_quota_error("20s"))
+    post = with_retries(flaky, sleep=lambda _: None)
+
+    post("u", {}, {})
+    assert flaky.calls == 2
+
+
+def test_the_google_writer_reports_the_model_that_actually_answered():
+    # Seen: we asked for one Flash model and the quota message named a newer one.
+    post = FakePost(
+        {
+            "candidates": [{"content": {"parts": [{"text": "Subject: hi\n\nbody"}]}}],
+            "modelVersion": "gemini-3.6-flash",
+        }
+    )
+    writer = GoogleWriter(model="gemini-3.5-flash", api_key="k", post=post)
+
+    writer.write("PROMPT")
+
+    assert writer.served_model == "gemini-3.6-flash"
+
+
+def test_the_openai_writer_reports_the_model_that_actually_answered():
+    post = FakePost({"choices": [{"message": {"content": "x"}}], "model": "model-x-2027-01-01"})
+    writer = OpenAIWriter(model="model-x", api_key="k", post=post)
+
+    writer.write("PROMPT")
+
+    assert writer.served_model == "model-x-2027-01-01"
+
+
+class ServedWriter(FakeWriter):
+    served_model = "fake-1-2027-02"
+
+
+def test_the_record_keeps_the_requested_and_the_served_model(tmp_path):
+    situations = _situations(tmp_path, 1)
+    out = tmp_path / "drafts"
+
+    generate(situations, ServedWriter(), out, seed=11)
+
+    entry = json.loads((out / "manifest.json").read_text())["emails"]["S01"]
+    assert (entry["model"], entry["served_model"]) == ("fake-1", "fake-1-2027-02")

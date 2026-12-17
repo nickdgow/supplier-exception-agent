@@ -29,13 +29,22 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=2027)
     args = parser.parse_args()
 
-    situations = load_situations(HERE / "situations.toml")
+    situations = all_cards = load_situations(HERE / "situations.toml")
     if args.only:
         wanted = set(args.only.split(","))
         situations = [s for s in situations if s.id in wanted]
     writer = writer_from_env(_env())
-    print(f"Writing {len(situations)} drafts with {writer.provider} / {writer.model} ...")
-    generate(situations, writer, HERE / "drafts", seed=args.seed)
+    print(
+        f"Writing {len(situations)} drafts with {writer.provider} / {writer.model} ...", flush=True
+    )
+    generate(
+        situations,
+        writer,
+        HERE / "drafts",
+        seed=args.seed,
+        style_pool=all_cards,
+        log=lambda line: print(line, flush=True),
+    )
     print(f"Done: {HERE / 'drafts'}. Review each one, then set its status in manifest.json.")
 
 

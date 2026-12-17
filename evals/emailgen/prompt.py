@@ -3,7 +3,8 @@
 from evals.emailgen.cards import Situation
 from evals.emailgen.style import StyleCard
 
-PROMPT_VERSION = "emailgen-v1"
+# v2: the email's own date, no invented identifiers or consequences, fictional third parties.
+PROMPT_VERSION = "emailgen-v2"
 
 BUYER = "Sam Carter <sam.carter@northbeam.example>"
 
@@ -39,6 +40,7 @@ def build_prompt(situation: Situation, style: StyleCard) -> str:
     quirks = "\n".join(f"- {q}" for q in style.quirks) or "- none"
     return f"""Write one email from {situation.sender_name}, {situation.sender_role} at \
 {situation.sender_company} ({situation.sender_email}), to {BUYER}, a buyer at Northbeam Robotics.
+The email is sent on {situation.sent:%A} {situation.sent.day} {situation.sent:%B %Y}.
 
 What the email is about:
 {situation.situation}
@@ -56,7 +58,11 @@ How it is written:
 Rules:
 - Keep every number, part number, PO number, quantity, amount and date from the situation
   exactly. A habit may change how a date is written, never which date.
-- Don't add facts that change the situation. Any phone number uses 555-01xx.
+- Don't invent PO numbers, part numbers, quantities or prices beyond those in the situation, and
+  don't add consequences it doesn't state (a stopped line, a cancelled order, a new deadline).
+- Any quoted or forwarded message is dated earlier than this email.
+- Any third party you need (a broker, a carrier, a sub-supplier's staff) gets an
+  obviously fictional name and a .example email domain. Any phone number uses 555-01xx.
 - Write like a busy person, not a model: no headings, no bullet lists, no bold.
 - Output format: the first line is "Subject: <subject>", then a blank line, then the body.
 """
