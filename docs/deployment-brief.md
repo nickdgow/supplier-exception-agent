@@ -36,7 +36,7 @@ Supplier email → agent extracts facts, matches the PO line, calculates build i
 
 **Human decision points:** every action in v1 (Stage 1). Escalations route to the approver role the playbook names: ops lead for commercial changes (price, MOQ, terms) over 5% or $2K and for agreeing to expedite fees, engineering for part changes and substitutions, quality for quality holds. When a supplier is waiting on something from us ("request to us"), the agent drafts our answer for the buyer. **Messages from the CM** (a build start moving, stock quarantined at the CM, a CM-bought material short) get their own type: summarized and routed to the buyer, with no impact number.
 
-**What the agent never does:** send email, change a PO, accept a commercial change, switch suppliers, approve a part change or substitution, answer a supplier's request on our behalf, auto-close anything with a build at risk or any message from the CM, or change its own autonomy stage (PRD §7, §10).
+**What the agent never does:** send email, change a PO, accept a commercial change, switch suppliers, approve a part change or substitution, answer a supplier's request on our behalf, auto-close anything with a build at risk or any message from the CM, or change its own autonomy stage (PRD §7, §10). **It also never writes its own memory:** what it knows about past exceptions comes from a read-only history tool over structured records, and anything learned from overrides is approved by a person before the agent can read it.
 
 ## 3. Success metrics
 
