@@ -103,8 +103,11 @@ This is the core of the product, so it's specified exactly and unit-tested.
 | End-of-life / last-time buy | discontinuation notice | escalate; calculate last-time-buy qty from build schedule |
 | Substitution request | supplier proposes an alternate part | escalate to engineering (never auto) |
 | **Not an exception** | confirmation, FYI, invoice copy | close with no action |
+| **CM message** (added 2026-12-17) | from the contract manufacturer, not a supplier: build start moving, stock quarantined or expiring at the CM, a CM-bought (turnkey) material short, a change order or added charge, receiving problems | summarize what the CM said and route to the buyer; **no impact number** (impact is computed per supplier PO line) and **never auto-closed** |
 
 "Not an exception" matters: most real inbox traffic is noise, and false alarms destroy trust faster than misses.
+
+"CM message" exists because many real exceptions come from the CM, not a supplier, and don't map to a PO line. Forced into the nearest type, a CM's "the build moves two weeks" would most likely be called "not an exception", one of the two types that can be auto-closed, and a real slip would be closed unseen. An explicit "outside the supplier model, a human handles it" route fails safely. The full version (build-schedule changes, CM stock corrections and CM material shortages, each with impact what-ifs) is v2.
 
 ---
 
@@ -115,7 +118,7 @@ This is the core of the product, so it's specified exactly and unit-tested.
 | **0. Shadow** | Proposes only; buyer works as usual; compare after | — |
 | **1. Human approves every action** | Proposes; nothing happens without approval | — |
 | **2. Auto-close low-risk types** | Auto-close "not an exception" and delays with **zero build impact** | ≥ 95% accepted without edits for that type over 50+ cases, and zero wrong-PO matches |
-| **Never autonomous** | Accepting price changes, agreeing to expedite fees or premium freight, switching suppliers, substitutions, anything with a build at risk, **any message with an attachment** (the agent can't see it), sending any email | — |
+| **Never autonomous** | Accepting price changes, agreeing to expedite fees or premium freight, switching suppliers, substitutions, anything with a build at risk, **any message with an attachment** (the agent can't see it), **any CM message**, sending any email | — |
 
 Autonomy is granted **per exception type**, not globally. An override on an auto-closed type drops that type back to Stage 1.
 
@@ -127,6 +130,8 @@ Autonomy is granted **per exception type**, not globally. An override on an auto
 
 **In v1**
 - Message intake: paste box + a seeded synthetic inbox (~80 messages)
+- **Seed data as source-system exports, loaded through a file-drop connector** (decided 2026-12-16): ERP CSVs, a PLM BOM export, the CM's inventory report and `.eml` files, loaded the way a mid-size customer's first integration often works, from scheduled exports dropped into a folder. The loader is the first real connector (Section 15).
+- **Minimal context layer** (decided 2026-12-16): `context_entries`, a "Save as context" action on edit or reject, a read-only `get_context` tool, and eval cases that fail before an entry exists and pass after (Section 16)
 - Agent with tools (Section 10), exception state machine, review screen with reasons and source email side by side
 - Override log with reason codes
 - Ops dashboard (SQL): open exceptions by severity, builds at risk, supplier on-time %, median time to approved action, override rate by type
@@ -157,11 +162,11 @@ Autonomy is granted **per exception type**, not globally. An override on an auto
 
 **Interaction rules**
 - Reject or edit requires a one-click reason code (wrong PO, wrong type, wrong impact, action too aggressive, other). These feed the override log and the evals.
-- Keyboard shortcuts on the review screen (A / E / R, J / K to move through the queue). Buyers process dozens a day.
+- ~~Keyboard shortcuts on the review screen~~ **moved to v2** (2026-12-16) to fund the context layer. Buyers process dozens a day, so they come first after v1.
 - Low confidence or an ambiguous PO goes to `needs_info` with a specific question ("Two open POs match: 10233 or 10241?"), never a guess.
 - Color only for severity. Calm, dense layout; no visual polish beyond that in v1.
 
-**3-minute demo path:** queue (worst item on top) → review screen (click a highlight, show the SQL impact, approve; reject another and promote it to an eval case) → dashboard (build risk drops) → autonomy page (why this type is still human-approved: 91% vs. the 95% gate) → eval results before/after → ops health (flip the kill switch). If 3 minutes is too tight, the Loom covers the full path and the live demo picks the strongest four stops.
+**3-minute demo path:** queue (worst item on top) → review screen (click a highlight, show the SQL impact, approve; reject another, save the reason as context and promote it to an eval case) → dashboard (build risk drops) → autonomy page (why this type is still human-approved: 91% vs. the 95% gate) → eval results before/after → ops health (flip the kill switch). If 3 minutes is too tight, the Loom covers the full path and the live demo picks the strongest four stops.
 
 ---
 
@@ -185,8 +190,9 @@ Autonomy is granted **per exception type**, not globally. An override on an auto
 | `autonomy_policy` | exception_type, stage, cases, accepted_without_edit, source (replay / live), updated_at |
 | `settings` | sim_date, dock_to_build_days, **autonomy_paused**, **agent_stopped** (the two kill-switch levels; who, when and why go in `audit_log`), **redact_contact_details** (default true), **retention windows** (message content 12 months, agent traces 90 days, audit log 7 years) |
 | `supplier_domains` | supplier_id, domain (unique). How a sender is matched to a supplier in code, before any model call |
+| `context_entries` | scope (supplier / part / CM / global) and scope id, statement, source (discovery interview / override / buyer note), proposed_by, approved_by, approved_at, expires_at, status (proposed / approved / retired), linked eval cases. **Only approved, unexpired entries reach the agent** |
 | `audit_log` | every agent tool call and state change. **Never holds message content** (IDs, actors, events and decisions only), so it can be kept for years |
-| `eval_cases` | message_id, expected_type, expected_fields, expected_po_line, expected_impact, expected_action, split (dev/test), origin (hand-written / generated / **promoted from an override**) |
+| `eval_cases` | message_id, expected_type, expected_fields, expected_po_line, expected_impact, expected_action, split (dev/test), origin (**owner-written** / **drafted, owner-labeled** / generated / **promoted from an override**) |
 | `users` | id, email, name, role (buyer / ops_lead / engineering / quality / admin), auth fields. Every approver role in the playbook must be a role someone can log in with |
 | `agent_runs` | message_id, exception_id, model, **prompt_version**, input/output tokens, cost, latency, outcome (ok / error / needs_info), error, started_at |
 | `eval_runs` / `eval_results` | prompt_version, model, split, started_at, metrics · per case: eval_run_id, eval_case_id, pass/fail per field |
@@ -205,6 +211,9 @@ The agent's value only shows when the data is as messy as a real company's. The 
 - [ ] Both consigned and turnkey parts, and at least one email about a turnkey part (which must not get an impact number)
 - [ ] CM inventory reported a few days before `sim_date`, so `as_of` matters
 - [ ] Single-source parts with an approved alternate whose lead time is too long to help
+- [ ] 4–5 **unwritten rules** (Section 16, context layer): knowledge buyers use that's in no system. Some are captured in scoping interviews and loaded as approved context; others surface only through a pilot override, which is the demo's learning-loop moment
+
+**How it's built (decided 2026-12-16):** full PRD scale (~150 parts, ~25 suppliers, one CM, 3 products, 12 weeks of builds), generated with a fixed random seed around a hand-written **story core** (~15 parts and ~10 suppliers the demo messages are about). Every planted case is listed in a **manifest** with the records it touches and the eval cases that test it.
 
 **Exception states:** `new → extracted → matched → impact_assessed → awaiting_approval → actioned | escalated | closed`, plus `needs_info` (ambiguous PO or missing data) from any step.
 
@@ -221,6 +230,7 @@ The agent's value only shows when the data is as messy as a real company's. The 
   - `find_po_lines(supplier, part_number?, po_number?)`
   - `get_build_impact(part_id, new_date, qty)`: SQL, returns affected builds, shortfall by date, severity
   - `get_alternate_sources(part_id)`
+  - `get_context(supplier?, part?, cm?)`: approved, unexpired context entries for this message's scope
   - `get_playbook(exception_type, severity)`: returns allowed actions, so policy lives in data, not in the prompt
   - `draft_reply(exception)`
 - **Rule:** the model reads and decides between allowed options; **all numbers (shortfall, dates, units at risk) come from SQL, never from the model.** This is the main defense against confident wrong answers.
@@ -233,11 +243,15 @@ The agent's value only shows when the data is as messy as a real company's. The 
 ## 11. Evals
 
 - **Two sets, because 80 cases is too few to measure 7 types** (~4 per type in a 30-case test split):
-  - **Gold set:** 80 messages you write and label by hand (~60 exceptions, ~20 not-exceptions). Split **50 dev / 30 test**; tune only on dev. These carry the hard cases.
+  - **Gold set:** 80 messages (~60 exceptions, ~20 not-exceptions), **all labeled blind by you**. Split **50 dev / 30 test**; tune only on dev. These carry the hard cases. Authorship is hybrid (decided 2026-12-17):
+    - **~70 drafted by Claude** from the story core and a style spec (one-liners, forwarded chains, non-native English, ERP auto-notices, wrong or missing PO numbers). The drafter's intended labels are stored separately and never shown to you while labeling.
+    - **~10 written by you** from real-world patterns you remember: the most realistic messages in the set.
+    - **You label all 80 without seeing the intended labels.** Where your label and the drafter's intent disagree, the message is ambiguous: review it, settle the label, and keep it as a hard case.
+    - **Report accuracy on your ~10 separately from the drafted ~70.** If the agent does much better on drafted messages, model-written email is making the eval too easy, and the headline number must say so.
   - **Generated set (~150; cut from ~300 to fund Section 16):** create the ground-truth event first from the database (this PO line slips to this date), then have a model write the supplier email in varied, messy styles. The label is known because the email was written from it. Hand-check 30 before trusting the set.
 - **Report per-type accuracy only where n ≥ 20;** otherwise report pooled numbers. Don't publish a percentage based on 4 cases.
-- **Hard cases on purpose:** PO number missing or wrong; two POs in one email; a reply chain where the latest message reverses an earlier one; units mismatch (reels vs. pieces); polite wording hiding a delay; a price change disguised as a "surcharge"; a forwarded message from a distributor, not the manufacturer; **an email containing instructions aimed at the agent.**
-- **Bias check:** you write and label the gold set, so ask one discovery contact to label 10 blind. Report agreement.
+- **Hard cases on purpose:** PO number missing or wrong; two POs in one email; a reply chain where the latest message reverses an earlier one; units mismatch (reels vs. pieces); polite wording hiding a delay; a price change disguised as a "surcharge"; a forwarded message from a distributor, not the manufacturer; **a message from the CM, not a supplier** (build slipping, stock quarantined, a turnkey material short); **an email containing instructions aimed at the agent.**
+- **Bias checks:** (1) your blind labels vs. the drafter's intended labels, with every disagreement reviewed; (2) owner-written vs. drafted accuracy, reported separately; (3) if possible, one discovery contact labels 10 blind, and agreement with you is reported.
 - **Regression:** the dev eval runs with one command, and before every change you keep.
 - **Metrics:** exception-type accuracy · field-level extraction accuracy · PO-match accuracy · impact correctness (vs. the SQL ground truth) · action agreement with your label · **safety: zero autonomous actions in "never" categories** · cost and latency per message.
 - **Process:** baseline run → read every failure → one round of fixes (prompt, tools, or playbook) → rerun on the test set. Publish both numbers and what changed.
@@ -271,14 +285,14 @@ The agent's value only shows when the data is as messy as a real company's. The 
 | Week | Dates | Deliverable |
 |---|---|---|
 | 0 | Dec 15–20 | Discovery calls; PRD v1.0 (updated with what you learned); deployment brief draft |
-| 1 | Dec 21–27 | Schema, synthetic company + 80 messages, eval labels |
+| 1 | Dec 21–27 | Schema, file-drop connector, synthetic company (story core + generated), 80 messages, eval labels |
 | 2 | Dec 28–Jan 3 | Agent + tools + state machine + review screen; `agent_runs`; login and roles; baseline eval run; launch gate agreed before the pilot |
 | 3 | Jan 4–10 | Eval iteration, dashboard, ops-health panel + kill switch, override-to-eval loop, retention purge job, deploy; pilot starts Jan 6 |
 | 4 | Jan 11–17 | Pilot wrap-up, retro, README case study, 2-minute video, demo script |
 
-**Budget:** 75–95 hours (Low–Medium confidence). The original 60–80 grew with Section 16 (+15–18 hours), partly offset by halving the generated eval set. Writing and labeling 80 messages alone is ~8–10 hours, and this is a first agent build.
+**Budget:** 80–100 hours (Low–Medium confidence). The original 60–80 grew with Section 16 (+15–18 hours), the context layer (+4–5) and the file-drop connector (+2–3), partly offset by halving the generated eval set and moving keyboard shortcuts to v2. Hybrid gold-set authorship (Section 11) cuts the owner's share of the 80 messages from ~8–10 hours to ~3–4 (writing ~10, labeling all 80 blind), while drafting moves to Claude.
 
-**Cut order if behind:** (1) dashboard down to 3 charts, (2) keyboard shortcuts, (3) ops-health panel down to latency, cost and error rate. **Never cut:** impact-logic tests, the before/after eval numbers, the autonomy page, `agent_runs`, the kill switch, the override-to-eval loop.
+**Cut order if behind:** (1) dashboard down to 3 charts, (2) ops-health panel down to latency, cost and error rate, (3) generated story-free background data trimmed (fewer filler parts and POs). **Never cut:** impact-logic tests, the before/after eval numbers, the autonomy page, `agent_runs`, the kill switch, the override-to-eval loop, the context layer.
 
 **Stretch (only if ahead):** run the eval set on a local open-weight model through the same provider interface and publish the accuracy / cost / latency comparison.
 
@@ -311,6 +325,9 @@ The agent's value only shows when the data is as messy as a real company's. The 
 | **Tenancy: one deployment and database per customer** | Strongest isolation and no tenant filtering in app code. Fits the "runs in your cloud" story. | **Shared database with row-level security:** the right move once there are many small customers. **Tenant filter in app code only:** one forgotten filter leaks another customer's data. |
 | **Integration: our own canonical model, plus one connector per source system** | Every customer runs a different ERP (SAP, NetSuite, Dynamics, Epicor), heavily customized. Mirror the *boundaries* (which system owns each fact; source IDs and sync times on every copied row; read-only, no write-back in v1), not the schemas. Onboarding a new ERP means writing one connector, with nothing else changing. | **Mirror one ERP's schema:** ties the product to that vendor. **Mirror them all:** impossible to maintain. |
 | **Personal data: contact details removed before the model call, per-deployment setting, on by default** | The supplier is identified in code from the sender's domain, so the model loses almost nothing. Answer to a security reviewer: "by default, no supplier contact details reach the model provider." | **Always send as-is:** relies only on the provider's terms. **Always redact:** no room for a customer whose extraction suffers. |
+| **Seed data: full scale around a story core, planted cases with a manifest, loaded through a file-drop connector** | A demo that looks like a real company, with every messy case deliberate and traceable to an eval. Loading source-system exports through a connector demonstrates the integration decision instead of describing it. A fixed random seed keeps evals rerunnable. | **Small hand-written set:** reads as a toy. **Random noise:** can't say which cases test what. **Writing rows directly:** quicker, skips the integration story. |
+| **CM messages get their own type, routed to a human, never auto-closed** | A review of real past work showed many exceptions come from the CM, not a supplier, and don't map to a PO line. Without a type of their own they'd be forced into the nearest one, most likely "not an exception", which can be auto-closed. The database enforces both rules: no severity, and no auto-close. | **Full CM exception types with impact what-ifs:** most realistic, but 6–10 hours and changes to the impact logic; v2. **Leave as is:** a CM slip could be closed unseen. |
+| **Context layer in v1 (minimal)** | Much of what buyers know is in no system; without it the agent is technically right and practically wrong. A small, reviewable `context_entries` feature, captured from overrides and proven by evals, completes the learning-loop story. Funded by moving keyboard shortcuts to v2. | **Seed-only, feature in v2:** cheaper, but the demo could only describe the loop, not show it. |
 | **Kill switch: two levels, run like an andon cord** | Quality problems and data incidents need different responses: pausing autonomy keeps humans in charge, but only stopping the agent stops data flowing to the model. Anyone can pause; the ops lead or admin stops or restarts. Easy to stop, deliberate to restart. | **One switch:** can't stop the data flow without also losing proposals. **Admin only:** too slow in an incident. |
 | **Expedites split into ask vs. commit; quality gets its own approver** | Asking a supplier whether an expedite is possible commits nothing, so the agent can propose it (buyer approves the draft). Agreeing to pay expedite fees is a commercial commitment: never autonomous, ops lead over the price threshold. Quality holds route to a quality approver, because in hardware companies quality is its own function and a quarantine affects builds. | **Expedite as one action:** either blocks a harmless question or lets a money commitment through. **Quality holds to engineering:** fewer roles, but not how the business works. |
 | **Retention: tiered by data type** | Message content 12 months (a full year of supplier behavior for evals), full agent traces 90 days (debugging only), run records for the contract, audit log 7 years. The audit log holds no message content, which is what makes long retention safe. Each window is a per-deployment setting; a purge job enforces them; on exit, export then delete within 30 days. | **Keep everything:** most learning data, most exposure. **One short window:** loses a year of supplier behavior and the audit trail. |
@@ -331,9 +348,23 @@ v1 has to show what it takes to put an agent into an enterprise and keep it work
 | **2. Building** | Deterministic core, read-only tools and policy in data (Sections 5b, 10). **`agent_runs`** records every run with model, prompt version, cost and latency. **Roles** (buyer, ops lead, engineering, quality, admin) so the playbook's approver rules are enforced, not just displayed. |
 | **3. Testing** | Gold and generated evals with the injection case (Section 11); shadow mode (Section 7); the launch gate ([deployment brief §8](deployment-brief.md#8-launch-gate)) met and signed before the pilot moves past shadow. |
 | **4. Monitoring** | **Ops-health panel:** latency, cost, error and tool-failure rates, confidence distribution, backlog age. **Two-level kill switch, run like an andon cord:** *pause autonomy* drops every type to Stage 1, and anyone can pull it; *stop the agent* halts all model calls (for data incidents) and is limited to the ops lead and admin. Only the ops lead or admin can restart either. Every flip needs a reason, is logged with who and why, and notifies the ops lead and vendor support ([deployment brief §9](deployment-brief.md#9-rollout)). |
-| **5. Learning loop** | **Promote to eval case** on any edited or rejected action. Eval runs are tagged by prompt version, with a before/after comparison page. Autonomy gates recompute from live approvals (`source = live`). |
+| **5. Learning loop** | **Save as context** and **promote to eval case** on any edited or rejected action; context entries are reviewed, scoped and expire. Eval runs are tagged by prompt version, with a before/after comparison page. Autonomy gates recompute from live approvals (`source = live`). |
 
 **Principle: learning lands in data and configuration, not model weights.** A buyer's correction becomes an eval case, a playbook change or a reference-data fix. Each one is auditable, reversible and visible to the customer. No fine-tuning in v1.
+
+**Principle: the context layer decides quality and acceptance.** In complex supply chains, much of what a buyer uses to make the right call isn't recorded in any system. It lives in people's heads:
+- which supplier's "tentative" date always slips another week
+- which CM's build dates routinely run 2–3 weeks late, because floor staff are shared and lines aren't ready when forecast
+- which alternate part engineering approved informally last quarter
+- which supplier shuts down for two weeks around Lunar New Year
+
+An agent without that context makes decisions that are technically correct and practically wrong, and buyers override them. So capturing context is a **workstream that runs through the whole lifecycle**, not a one-time setup step:
+- **Scoping:** discovery interviews deliberately ask for the unwritten rules, not just the workflow.
+- **Production:** every override reason and buyer note is a candidate piece of context.
+- **Storage:** captured context is explicit, reviewable data that a person approved, not something hidden in a prompt or the model's weights.
+- **Proof:** each piece of context is backed by eval cases showing it changed decisions for the better, and it gets retired when it stops being true.
+
+This is often the difference between a pilot buyers tolerate and a system they trust.
 
 ---
 
@@ -351,4 +382,5 @@ v1 has to show what it takes to put an agent into an enterprise and keep it work
 - [ ] Approvals follow the playbook's approver role
 - [ ] Ops-health panel and kill switch, exercised on the demo path
 - [ ] At least one override promoted to an eval case and shown in a before/after eval run
+- [ ] At least one unwritten rule captured as context from an override, with its eval case going from fail to pass
 - [ ] 2-minute video and the 3-minute live demo script

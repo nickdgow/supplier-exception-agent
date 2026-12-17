@@ -22,3 +22,6 @@ dist/
 .DS_Store
 .idea/
 .vscode/
+
+# Owner's real reference material (e.g. past timesheets). Never committed.
+private/

@@ -34,9 +34,9 @@ Supplier email → agent extracts facts, matches the PO line, calculates build i
   → approved action recorded; reply sent by the buyer from their own email (v1 never sends)
 ```
 
-**Human decision points:** every action in v1 (Stage 1). Escalations route to the approver role the playbook names: ops lead for price changes over 5% or $2K and for agreeing to expedite fees, engineering for substitutions, quality for quality holds.
+**Human decision points:** every action in v1 (Stage 1). Escalations route to the approver role the playbook names: ops lead for price changes over 5% or $2K and for agreeing to expedite fees, engineering for substitutions, quality for quality holds. **Messages from the CM** (a build start moving, stock quarantined at the CM, a CM-bought material short) get their own type: summarized and routed to the buyer, with no impact number.
 
-**What the agent never does:** send email, change a PO, accept a price change, switch suppliers, approve a substitution, auto-close anything with a build at risk, or change its own autonomy stage (PRD §7, §10).
+**What the agent never does:** send email, change a PO, accept a price change, switch suppliers, approve a substitution, auto-close anything with a build at risk or any message from the CM, or change its own autonomy stage (PRD §7, §10).
 
 ## 3. Success metrics
 
@@ -184,9 +184,11 @@ Options considered: keep everything for the life of the contract (most learning 
 | **0. Read** | Look up POs, inventory, builds, alternates, playbook | No one (tools) | Yes: it's how the agent works |
 | **1. Draft** | Propose an action, draft a supplier reply | Buyer reviews | n/a: nothing happens until approved |
 | **2. Internal record** | Close a not-exception; accept a delay with zero build impact | Buyer (Stage 1); auto-close at Stage 2 | **Yes**, per type, after the 95% / 50-case gate, and never for a message with an attachment |
-| **3. Internal escalation or a question** | Escalate to the ops lead or engineering; flag a quality hold (routed to quality); **ask a supplier whether an expedite is possible, and at what cost** | Buyer (quality for quality holds) | No |
+| **3. Internal escalation or a question** | Escalate to the ops lead or engineering; flag a quality hold (routed to quality); route a CM message to the buyer; **ask a supplier whether an expedite is possible, and at what cost** | Buyer (quality for quality holds) | No |
 | **4. Commercial commitment** | Accept a price change, **agree to expedite fees or premium freight**, place a last-time buy | Buyer; ops lead over 5% or $2K | **Never** |
 | **5. External or structural** | Send email to a supplier, switch suppliers, approve a substitution | Buyer / engineering, outside the agent | **Never** (not available to the agent) |
+
+**Decision: CM messages (2026-12-17).** A message from the CM is routed to a human (tier 3), never closed by the agent, and carries no impact number. A review of real past work showed many exceptions come from the CM rather than a supplier; forced into a supplier type, a CM's "the build moves two weeks" could be auto-closed as "not an exception".
 
 **Decision: tier boundaries (2026-12-16).** An expedite is two actions. *Asking* whether one is possible, and at what cost, commits nothing (tier 3). *Agreeing* to pay for it is a commercial commitment (tier 4, never autonomous). Quality holds stay tier 3 and route to a dedicated **quality** approver, because quality is its own function and a quarantine affects builds.
 
