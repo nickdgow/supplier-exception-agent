@@ -207,18 +207,18 @@ Autonomy is granted **per exception type**, not globally. An override on an auto
 
 The agent's value only shows when the data is as messy as a real company's. The seed data must include:
 
-- [ ] PO numbers written inconsistently in emails ("PO 10233", "PO#10233", "10233-2", missing entirely)
-- [ ] Units of measure that differ between the email and the PO (reels vs. pieces, kits vs. each)
-- [ ] Stale promised dates: lines past due in the ERP with no update from the supplier
-- [ ] Lines fully received but still open, and partial receipts
-- [ ] A supplier that appears under two names (a legal entity and a trading name; a distributor and the manufacturer)
-- [ ] Both consigned and turnkey parts, and at least one email about a turnkey part (which must not get an impact number)
-- [ ] CM inventory reported a few days before `sim_date`, so `as_of` matters
-- [ ] Contract terms from signed agreements: one the agent should cite against a supplier email, one that disagrees with the ERP, one still awaiting approval (so it must not be used)
-- [ ] Single-source parts with an approved alternate whose lead time is too long to help
-- [ ] 4–5 **unwritten rules** (Section 16, context layer): knowledge buyers use that's in no system. Some are captured in scoping interviews and loaded as approved context; others surface only through a pilot override, which is the demo's learning-loop moment
+- [x] PO numbers written inconsistently in emails ("PO 10233", "PO#10233", "10233-2", missing entirely)
+- [x] Units of measure that differ between the email and the PO (reels vs. pieces, kits vs. each)
+- [x] Stale promised dates: lines past due in the ERP with no update from the supplier
+- [x] Lines fully received but still open, and partial receipts
+- [x] A supplier that appears under two names (a legal entity and a trading name; a distributor and the manufacturer)
+- [x] Both consigned and turnkey parts, and at least one email about a turnkey part (which must not get an impact number)
+- [x] CM inventory reported a few days before `sim_date`, so `as_of` matters
+- [x] Contract terms from signed agreements: one the agent should cite against a supplier email, one that disagrees with the ERP, one still awaiting approval (so it must not be used)
+- [x] Single-source parts with an approved alternate whose lead time is too long to help
+- [x] 4–5 **unwritten rules** (Section 16, context layer): knowledge buyers use that's in no system. Some are captured in scoping interviews and loaded as approved context; others surface only through a pilot override, which is the demo's learning-loop moment
 
-**How it's built (decided 2026-12-16):** full PRD scale (~150 parts, ~25 suppliers, one CM, 3 products, 12 weeks of builds), generated with a fixed random seed around a hand-written **story core** (~15 parts and ~10 suppliers the demo messages are about). Every planted case is listed in a **manifest** with the records it touches and the eval cases that test it.
+**How it's built (decided 2026-12-16):** full PRD scale (~150 parts, ~25 suppliers, one CM, 3 products, 12 weeks of builds), generated with a fixed random seed around a hand-written **story core** (~15 parts and ~10 suppliers the demo messages are about). Every planted case is listed in a **manifest** with the records it touches and the eval cases that test it. *(Built 2026-12-17: `seed/`; `tests/test_seed.py` checks the story's invariants, including the demo numbers, every PO line the eval cards name, and that nothing is short before a supplier writes.)*
 
 **Exception states:** `new → extracted → matched → impact_assessed → awaiting_approval → actioned | escalated | closed`, plus `needs_info` (ambiguous PO or missing data) from any step.
 

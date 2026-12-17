@@ -1,0 +1,26 @@
+vendor_id,vendor_name,region,on_time_pct,email_domains
+V100,Acme Plastics,APAC,84.0,acme-plastics.example
+V101,Borealis Molding,NA,93.5,borealis-molding.example
+V102,Arrowpoint Distribution,NA,90.0,arrowpoint.example
+V103,Kestrel Motion,APAC,81.5,kestrel-motion.example
+V104,Volta Cells,APAC,79.0,voltacells.example
+V105,Cobalt Circuits,APAC,91.0,cobaltcircuits.example
+V106,Strand Interconnect,NA,95.5,strand-ic.example
+V107,Northfield Electronic Components,NA,88.0,northfield-ec.example;nfesupply.example
+V108,Granite Machining,NA,86.5,granitemachining.example
+V109,Bolt & Nut Supply,NA,92.0,boltnut.example
+V110,Lumen Optics,EU,89.0,lumen-optics.example
+V111,Brindlecove Precision,NA,96.5,brindlecoveprecision.example
+V112,Tessaro Cable Works,NA,78.3,tessarocableworks.example
+V113,Oakhollow Motion,APAC,93.9,oakhollowmotion.example
+V114,Fenwrick Sensors,NA,86.0,fenwricksensors.example
+V115,Quillmark Electronics,APAC,89.9,quillmarkelectronics.example
+V116,Ardentvale Bearings,APAC,83.8,ardentvalebearings.example
+V117,Calderwick Plastics,NA,90.8,calderwickplastics.example
+V118,Marrowfield Metals,APAC,84.0,marrowfieldmetals.example
+V119,Sablepoint Optics,APAC,97.0,sablepointoptics.example
+V120,Thistledown Packaging,APAC,86.5,thistledownpackaging.example
+V121,Wrenhaven Fabrication,NA,81.1,wrenhavenfabrication.example
+V122,Pellucid Thermal,APAC,94.8,pellucidthermal.example
+V123,Corvane Electromech,NA,86.0,corvaneelectromech.example
+V124,Halbrook Finch Machining,EU,81.3,halbrookfinchmachining.example

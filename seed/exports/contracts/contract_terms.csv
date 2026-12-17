@@ -1,0 +1,7 @@
+term_id,vendor_id,cm_id,part_number,term,value,document_title,document_ref,clause,effective_from,effective_to,entered_by
+CT-C1A,V105,,,price_fixed_until,2027-06-30,Cobalt supply agreement,clm://agreements/SA-COB-2026,§4.2,2026-07-01,,procurement.analyst
+CT-C1B,V105,,,surcharges_allowed,N,Cobalt supply agreement,clm://agreements/SA-COB-2026,§4.3,2026-07-01,,procurement.analyst
+CT-C2,,CM01,,schedule_change_notice_working_days,10,Meridian statement of work,clm://agreements/SOW-MER-2026,§6,2026-09-01,,procurement.analyst
+CT-C3,V102,,,eol_notice_days,180,Arrowpoint distribution agreement,clm://agreements/DA-ARW-2025,§9,2025-03-01,,procurement.analyst
+CT-C4,V103,,2210-M,standard_lead_time_days,70,Kestrel supply agreement,clm://agreements/SA-KES-2026,Sch. A,2026-05-01,,procurement.analyst
+CT-C5,V106,,8015-X,moq,2000,Strand quote Q-118,clm://quotes/Q-118,"Terms, line 3",2027-01-15,,procurement.analyst

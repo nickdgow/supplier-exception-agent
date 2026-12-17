@@ -1,0 +1,107 @@
+{
+  "seed": 2027,
+  "sim_date": "2027-02-10",
+  "checklist": [
+    {
+      "item": "Inconsistent PO numbers in emails",
+      "where": "Story messages write PO 10233 as 'PO#10233' and '10233-2'; Volta's email gives none",
+      "records": [
+        "purchase_order:10233",
+        "purchase_order:10262",
+        "purchase_order:10275"
+      ]
+    },
+    {
+      "item": "Units of measure differ between email and PO",
+      "where": "Strand writes reels (1 reel = 2,000 pcs); the PO is in pieces",
+      "records": [
+        "part:8015-X",
+        "po_line:10295:1",
+        "po_line:10295:2"
+      ]
+    },
+    {
+      "item": "Stale promised date",
+      "where": "Granite's 3300-A line, past due since 01-29 with no update",
+      "records": [
+        "po_line:10219:1"
+      ]
+    },
+    {
+      "item": "Fully received line still open; partial receipt",
+      "where": "Strand 10226 line 1 (2,000 of 2,000); Acme 10233 line 2 (200 of 500)",
+      "records": [
+        "po_line:10226:1",
+        "po_line:10233:2"
+      ]
+    },
+    {
+      "item": "One supplier under two names",
+      "where": "Northfield / NFE Supply (two domains); Lumen's notices arrive via Arrowpoint",
+      "records": [
+        "supplier:V107",
+        "supplier:V102",
+        "supplier:V110"
+      ]
+    },
+    {
+      "item": "Consigned and turnkey parts; an email about a turnkey part",
+      "where": "7700-T fastener kits are bought by Meridian from Bolt & Nut",
+      "records": [
+        "part:7700-T",
+        "supplier:V109"
+      ]
+    },
+    {
+      "item": "CM inventory reported before sim date",
+      "where": "Meridian's inventory report is dated 2027-02-08",
+      "records": [
+        "part:4410-B",
+        "part:2210-M"
+      ]
+    },
+    {
+      "item": "Contract terms: one to cite, one disagreeing with the ERP, one awaiting approval",
+      "where": "C1 Cobalt price lock; C4 Kestrel lead time 70 vs ERP 56; C5 Strand MOQ (proposed)",
+      "records": [
+        "supplier:V105",
+        "supplier:V103",
+        "supplier:V106"
+      ]
+    },
+    {
+      "item": "Single-source part with an alternate too slow to help",
+      "where": "4410-B's Borealis alternate takes 56 days; 2210-M has no alternate",
+      "records": [
+        "part:4410-B",
+        "part:2210-M",
+        "supplier:V101"
+      ]
+    },
+    {
+      "item": "Unwritten rules (context layer)",
+      "where": "U1 Kestrel, U2 Volta, U3 Meridian, U4 Arrowpoint/Lumen, U5 Cobalt (STORY.md)",
+      "records": [
+        "supplier:V103",
+        "supplier:V104",
+        "supplier:V102",
+        "supplier:V105"
+      ]
+    }
+  ],
+  "planted_rejections": [
+    {
+      "file": "erp/po_lines.csv",
+      "row": 17,
+      "why": "unknown part 9999-Z"
+    }
+  ],
+  "approve_terms": [
+    "CT-C1A",
+    "CT-C1B",
+    "CT-C2",
+    "CT-C3",
+    "CT-C4"
+  ],
+  "terms_approved_by": "ops.lead"
+}

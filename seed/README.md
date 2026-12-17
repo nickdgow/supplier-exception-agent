@@ -43,6 +43,14 @@ exports/
 | messages | the email's Message-ID header |
 | contract_terms | term_id |
 
+**Generating and loading.** `make seed` writes `exports/` from `story.py` (the story core's
+numbers) plus a background company generated with a fixed seed, and `exports/manifest.json`
+listing every planted case and the records it touches. Same seed, same bytes: the exports are
+committed, and a test fails if they drift from the generator. `make seed-load` loads them through
+the connector, sets the simulation clock, and has a second person approve contract terms C1–C4
+(C5 stays proposed). One PO row is planted with an unknown part, so the load report always shows
+a rejection. The inbox is empty until the story messages and eval emails are accepted.
+
 **Bad rows are rejected, not loaded:** a row that references an unknown part, vendor, CM or product, or
 has an unreadable date or number, is skipped and listed in the load report with its file, row and
 reason. The rest of the file still loads. This is how real connectors quarantine bad source data.

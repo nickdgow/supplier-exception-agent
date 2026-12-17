@@ -12,6 +12,8 @@ Python 3.12+ · FastAPI · Postgres 17 (SQLAlchemy 2.0 + psycopg 3, Alembic) · 
 make install      # .venv + editable install with dev deps
 make db-up        # Postgres in Docker (localhost:5432, user/pass/db = sea)
 make migrate      # alembic upgrade head
+make seed         # regenerate seed/exports (fixed seed: same bytes every time)
+make seed-load    # load seed/exports into the dev database through the file-drop connector
 make dev          # uvicorn --reload on :8000
 make test         # pytest (DB tests skip if Postgres is down; REQUIRE_DB=1 makes them fail instead)
 make lint / fmt   # ruff check + format
@@ -29,7 +31,7 @@ New migration: `.venv/bin/alembic revision --autogenerate -m "..."`, then read t
 - `app/history.py`: the read-only history lookup (PRD §10 `get_history`). The agent has no memory of its own: structured records only, never email bodies, cut off at the current message's received time.
 - `app/agent/`: Claude tool-use agent and its tools (PRD §10).
 - `app/connectors/`: map source-system records into the canonical model. `file_drop.py` loads the exports in `seed/` (formats in `seed/README.md`); upsert by `(source_system, external_id)`, reject bad rows with a reason, never write back to a source.
-- `seed/`: synthetic company. `STORY.md` is the hand-written story core (the owner approves changes); everything else is generated around it with a fixed seed.
+- `seed/`: synthetic company. `STORY.md` is the hand-written story core (the owner approves changes); `story.py` pins its numbers (the PRD demo, the PO lines and work orders the eval cards name); `generate.py` builds the other ~140 parts around it with a fixed seed into `exports/` (committed; a test fails if they drift from the generator); `load.py` loads them through the connector. The background is sized so nothing is short before a supplier writes.
 - `evals/`: eval tooling, not part of the app. `evals/emailgen/` writes the grounded gold-set emails (PRD §11) from the owner's situation cards in `evals/owner_set/situations.toml`, using OpenAI or Google, **never Claude** (the agent must not be graded on its own model family's writing). Cards carry no label; `buyer_did` is never sent to the writer. Drafts and their provenance go to `evals/owner_set/drafts/`; never overwrite a draft the owner may have edited.
 - `migrations/`: Alembic. `tests/`: pytest.
 - `private/`: the owner's real reference material. Git-ignored. Read it only when asked, and never copy names, companies, people, prices or other identifying details from it into committed files, seeds, evals or fixtures; anything derived from it is rewritten as fictional first.

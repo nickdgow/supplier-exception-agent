@@ -1,0 +1,151 @@
+part_number,description,single_source,buy_responsibility
+4410-B,"Housing panel, molded",N,consigned
+2210-M,Servo actuator,Y,consigned
+5120-P,"Battery pack, 48V",Y,consigned
+3105-L,Lidar module,Y,consigned
+6600-C,Main controller PCBA,Y,consigned
+8015-X,Board-to-wire connector,Y,consigned
+3300-A,"Mounting bracket, machined",Y,consigned
+7020-E,Joint encoder,Y,consigned
+7021-E,Wrist encoder,Y,consigned
+7700-T,Fastener kit,Y,turnkey
+8680-G,"Gear motor, 12V",Y,consigned
+7133-F,"Fan, 40 mm",Y,consigned
+6168-G,"Gear motor, 12V",Y,consigned
+3038-S,"Sensor, current",Y,consigned
+4139-U,"Shaft coupling, 5-8 mm",Y,consigned
+2013-E,"Charging contact, positive",N,consigned
+6333-Q,"Camera module, front",Y,consigned
+8806-U,"Shaft coupling, 5-8 mm",N,consigned
+5234-B,"Bearing, 6202",N,consigned
+9614-J,"Emergency stop switch, remote",N,consigned
+2610-B,"Bearing, 6202",N,consigned
+5485-J,"Emergency stop switch, remote",N,consigned
+7799-W,"Wheel, 150 mm",N,consigned
+7328-J,"Emergency stop switch, remote",Y,consigned
+2470-H,"Wiring harness, sensor",N,consigned
+3908-W,"Wheel, caster",Y,consigned
+5475-P,"PCBA, power distribution",Y,consigned
+2184-N,"Enclosure gasket, top",N,consigned
+2288-Y,"Label set, warning",Y,consigned
+9247-U,"Shaft coupling, 8-10 mm",Y,consigned
+7870-S,"Sensor, current",N,consigned
+2118-C,"Cable assembly, 150 mm",Y,consigned
+9053-W,"Wheel, caster",N,consigned
+4769-E,"Charging contact, positive",Y,consigned
+4569-S,"Sensor, hall effect",Y,consigned
+1578-U,"Shaft coupling, 8-10 mm",N,consigned
+2903-K,"Heat sink, medium",N,consigned
+5968-W,"Wheel, 150 mm",N,consigned
+9316-Q,"Camera module, rear",Y,consigned
+2477-R,"Timing pulley, 36T",Y,consigned
+9823-Q,"Camera module, front",Y,consigned
+1462-W,"Wheel, 150 mm",N,consigned
+2983-K,"Heat sink, large",Y,consigned
+3127-N,"Enclosure gasket, door",Y,consigned
+6525-P,"PCBA, charging",Y,consigned
+8431-G,"Gear motor, 48V",Y,consigned
+1227-B,"Bearing, 6201",Y,consigned
+3126-Q,"Camera module, front",N,consigned
+1464-K,"Heat sink, medium",N,consigned
+1086-C,"Cable assembly, 150 mm",Y,consigned
+6493-W,"Wheel, 150 mm",Y,consigned
+7097-P,"PCBA, motor driver",N,consigned
+9417-M,"Sheet metal cover, rear",N,consigned
+5684-B,"Bearing, 6204",Y,consigned
+9226-N,"Enclosure gasket, door",Y,consigned
+7298-T,"Belt, HTD 5M",Y,consigned
+8913-S,"Sensor, IMU",Y,consigned
+8587-J,"Emergency stop switch, panel",N,consigned
+4367-J,"Emergency stop switch, panel",N,consigned
+7240-E,"Charging contact, negative",Y,consigned
+8564-C,"Cable assembly, 150 mm",N,consigned
+4043-E,"Charging contact, positive",Y,consigned
+8833-F,"Fan, 60 mm",N,consigned
+5411-G,"Gear motor, 24V",Y,consigned
+4941-G,"Gear motor, 24V",Y,consigned
+1415-T,"Belt, HTD 5M",N,consigned
+8897-C,"Cable assembly, 600 mm",Y,consigned
+5262-R,"Timing pulley, 60T",N,consigned
+3501-Q,"Camera module, rear",N,consigned
+4508-U,"Shaft coupling, 10-12 mm",Y,consigned
+6927-U,"Shaft coupling, 5-8 mm",N,consigned
+4786-Z,"Foam insert, lower",N,consigned
+2584-G,"Gear motor, 12V",Y,consigned
+2488-E,"Charging contact, negative",N,consigned
+6120-E,"Charging contact, positive",N,consigned
+9140-T,"Belt, GT2 600",Y,consigned
+8031-T,"Belt, GT2 600",Y,consigned
+3287-C,"Cable assembly, 900 mm",Y,consigned
+5185-W,"Wheel, caster",N,consigned
+8283-T,"Belt, HTD 5M",Y,consigned
+3218-Y,"Label set, regulatory",N,consigned
+5132-J,"Emergency stop switch, remote",Y,consigned
+8026-U,"Shaft coupling, 8-10 mm",Y,consigned
+5439-Y,"Label set, serial",Y,consigned
+6838-U,"Shaft coupling, 10-12 mm",Y,consigned
+4964-Z,"Foam insert, upper",Y,consigned
+9666-T,"Belt, HTD 5M",Y,consigned
+7748-G,"Gear motor, 24V",Y,consigned
+9548-X,"Aluminum extrusion, 200 mm",N,consigned
+1445-P,"PCBA, LED status",Y,consigned
+4237-M,"Sheet metal cover, access",Y,consigned
+8625-R,"Timing pulley, 20T",Y,consigned
+3275-M,"Sheet metal cover, top",N,consigned
+5767-T,"Belt, GT2 600",Y,consigned
+3813-E,"Charging contact, negative",Y,consigned
+3471-N,"Enclosure gasket, port",Y,consigned
+7449-N,"Enclosure gasket, port",N,consigned
+5975-E,"Charging contact, negative",Y,consigned
+4366-C,"Cable assembly, 600 mm",N,consigned
+5227-Q,"Camera module, front",Y,consigned
+6873-W,"Wheel, 100 mm",Y,consigned
+4182-S,"Sensor, bumper",Y,consigned
+7386-F,"Fan, 80 mm",Y,consigned
+5180-Y,"Label set, regulatory",Y,consigned
+5799-S,"Sensor, current",N,consigned
+5434-F,"Fan, 60 mm",N,consigned
+4154-H,"Wiring harness, lighting",Y,consigned
+2679-Z,"Foam insert, upper",N,consigned
+2681-T,"Belt, GT2 600",Y,consigned
+4699-E,"Charging contact, negative",N,consigned
+5137-T,"Belt, GT2 300",N,consigned
+7758-B,"Bearing, 6204",N,consigned
+2416-U,"Shaft coupling, 5-8 mm",N,consigned
+1249-Q,"Camera module, wrist",Y,consigned
+8648-P,"PCBA, I/O",N,consigned
+1658-J,"Emergency stop switch, panel",Y,consigned
+3282-X,"Aluminum extrusion, 600 mm",N,consigned
+1206-T,"Belt, GT2 300",Y,consigned
+7601-E,"Charging contact, negative",N,consigned
+4491-F,"Fan, 80 mm",N,consigned
+6088-X,"Aluminum extrusion, 200 mm",Y,consigned
+5450-B,"Bearing, 6202",N,consigned
+9715-N,"Enclosure gasket, port",Y,consigned
+7545-E,"Charging contact, positive",Y,consigned
+3043-Z,"Foam insert, lower",Y,consigned
+2375-L,"Adhesive, threadlocker",N,turnkey
+7844-A,"Thermal pad, 2 mm",Y,turnkey
+5124-O,"O-ring, 20 mm",N,turnkey
+2117-L,"Adhesive, epoxy",N,turnkey
+4252-L,"Adhesive, epoxy",N,turnkey
+7333-N,"Hex nut, M4",Y,turnkey
+9705-D,"Washer, M5",Y,turnkey
+6129-D,"Washer, M5",Y,turnkey
+4190-L,"Adhesive, threadlocker",Y,turnkey
+3393-L,"Adhesive, threadlocker",Y,turnkey
+2400-D,"Washer, M4",Y,turnkey
+3792-A,"Thermal pad, 1 mm",Y,turnkey
+6447-D,"Washer, M3",Y,turnkey
+7847-N,"Hex nut, M3",N,turnkey
+7238-O,"O-ring, 20 mm",N,turnkey
+3200-N,"Hex nut, M5",N,turnkey
+1768-L,"Adhesive, epoxy",Y,turnkey
+3981-N,"Hex nut, M4",Y,turnkey
+1213-T,"Cable tie, 200 mm",Y,turnkey
+8229-D,"Washer, M4",Y,turnkey
+9255-A,"Thermal pad, 1 mm",Y,turnkey
+6418-N,"Hex nut, M5",Y,turnkey
+4268-L,"Adhesive, epoxy",N,turnkey
+3849-D,"Washer, M4",N,turnkey
+5677-S,"Screw, M3x6",N,turnkey
