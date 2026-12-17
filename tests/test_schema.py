@@ -26,6 +26,7 @@ from app.models import (
     PurchaseOrder,
     Settings,
     Supplier,
+    SupplierDomain,
     SupplierException,
 )
 
@@ -290,3 +291,15 @@ def test_unknown_approver_role_refused(db):
             exception_type="delay", severity="low", allowed_actions=["accept"], approver="cfo"
         ),
     )
+
+
+def test_an_email_domain_belongs_to_one_supplier(db):
+    """Otherwise a sender could match two suppliers before the model call (PRD §10)."""
+    a = Supplier(name="Acme Plastics")
+    b = Supplier(name="Borealis Molding")
+    db.add_all([a, b])
+    db.flush()
+    db.add(SupplierDomain(supplier_id=a.id, domain="acme-plastics.example"))
+    db.flush()
+    _refused(db, SupplierDomain(supplier_id=b.id, domain="acme-plastics.example"))
+

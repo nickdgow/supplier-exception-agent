@@ -49,6 +49,7 @@ from app.enums import (
 __all__ = [
     "Base",
     "Supplier",
+    "SupplierDomain",
     "ContractManufacturer",
     "Part",
     "ApprovedSource",
@@ -59,6 +60,7 @@ __all__ = [
     "BomLine",
     "Build",
     "Message",
+    "MessageAttachment",
     "SupplierException",
     "Action",
     "Playbook",
@@ -103,6 +105,16 @@ class Supplier(SourceMixin, Base):
     name: Mapped[str] = mapped_column(String(200), unique=True)
     region: Mapped[str | None] = mapped_column(String(50))
     on_time_pct: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+
+
+class SupplierDomain(Base):
+    """Email domains a supplier sends from, so a sender is matched in code before any model call."""
+
+    __tablename__ = "supplier_domains"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    supplier_id: Mapped[int] = mapped_column(ForeignKey("suppliers.id"), index=True)
+    domain: Mapped[str] = mapped_column(String(255), unique=True)  # stored lowercase
 
 
 class ContractManufacturer(SourceMixin, Base):
@@ -263,6 +275,19 @@ class Message(SourceMixin, Base):
     subject: Mapped[str] = mapped_column(Text)
     body: Mapped[str] = mapped_column(Text)
     thread_id: Mapped[str | None] = mapped_column(String(200), index=True)
+
+
+class MessageAttachment(Base):
+    """Attachment metadata only. Contents are never stored or sent to the model (PRD §10)."""
+
+    __tablename__ = "message_attachments"
+    __table_args__ = (CheckConstraint("size_bytes >= 0", name="size_nonneg"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    message_id: Mapped[int] = mapped_column(ForeignKey("messages.id"), index=True)
+    filename: Mapped[str] = mapped_column(String(500))
+    mime_type: Mapped[str] = mapped_column(String(200))
+    size_bytes: Mapped[int]
 
 
 class SupplierException(Base):
