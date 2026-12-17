@@ -1,0 +1,113 @@
+"""Migrations that move data are tested on a scratch database, both directions."""
+
+import os
+import uuid
+from collections.abc import Iterator
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import Connection, create_engine, text
+from sqlalchemy.engine import make_url
+
+from tests.conftest import TEST_DATABASE_URL, _ensure_database
+
+BEFORE_TAXONOMY_V11 = "4fe0cbc6fbbc"
+TAXONOMY_V11 = "a7c3e1d2b9f0"
+
+# table -> type column, for every table whose CHECK constraint lists the exception types
+TYPED = {
+    "exceptions": "type",
+    "autonomy_policy": "exception_type",
+    "playbook": "exception_type",
+    "eval_cases": "expected_type",
+}
+RENAMES = {
+    "partial_shipment": "shipment_discrepancy",
+    "price_change": "commercial_change",
+    "substitution": "part_change",
+}
+
+
+@pytest.fixture
+def scratch() -> Iterator[tuple[Config, str]]:
+    """An empty database of its own, dropped afterwards."""
+    url = make_url(TEST_DATABASE_URL).set(database=f"sea_mig_{uuid.uuid4().hex[:8]}")
+    try:
+        _ensure_database(url.render_as_string(hide_password=False))
+    except Exception as exc:
+        if os.environ.get("REQUIRE_DB") == "1":
+            raise
+        pytest.skip(f"Postgres not reachable: {exc.__class__.__name__}")
+    cfg = Config("alembic.ini")
+    cfg.attributes["database_url"] = url.render_as_string(hide_password=False)
+    yield cfg, cfg.attributes["database_url"]
+    admin = create_engine(url.set(database="postgres"), isolation_level="AUTOCOMMIT")
+    with admin.connect() as conn:
+        conn.execute(text(f'drop database "{url.database}" with (force)'))
+    admin.dispose()
+
+
+def _seed_one_of_each(conn: Connection, types: list[str]) -> None:
+    msg_id = conn.scalar(
+        text(
+            "insert into messages (received_at, sender, subject, body, source_system) "
+            "values (now(), 'a@b.example', 's', 'b', 'manual') returning id"
+        )
+    )
+    for t in types:
+        conn.execute(
+            text("insert into exceptions (message_id, type) values (:m, :t)"), {"m": msg_id, "t": t}
+        )
+        conn.execute(text("insert into autonomy_policy (exception_type) values (:t)"), {"t": t})
+        conn.execute(
+            text(
+                "insert into playbook (exception_type, severity, allowed_actions, approver) "
+                "values (:t, 'none', '[]', 'buyer')"
+            ),
+            {"t": t},
+        )
+        conn.execute(
+            text(
+                "insert into eval_cases (message_id, expected_type, split, origin) "
+                "values (:m, :t, 'dev', 'hand_written')"
+            ),
+            {"m": msg_id, "t": t},
+        )
+
+
+def _types_in(conn: Connection) -> dict[str, list[str]]:
+    return {
+        table: sorted(conn.scalars(text(f"select {col} from {table}")).all())
+        for table, col in TYPED.items()
+    }
+
+
+def test_taxonomy_rename_carries_existing_rows_forward_and_back(scratch):
+    cfg, url = scratch
+    command.upgrade(cfg, BEFORE_TAXONOMY_V11)
+    engine = create_engine(url)
+    with engine.begin() as conn:
+        _seed_one_of_each(conn, [*RENAMES, "delay"])
+
+    command.upgrade(cfg, TAXONOMY_V11)
+    with engine.connect() as conn:
+        renamed = sorted([*RENAMES.values(), "delay"])
+        assert _types_in(conn) == {table: renamed for table in TYPED}
+
+    command.downgrade(cfg, BEFORE_TAXONOMY_V11)
+    with engine.connect() as conn:
+        original = sorted([*RENAMES, "delay"])
+        assert _types_in(conn) == {table: original for table in TYPED}
+    engine.dispose()
+
+
+def test_taxonomy_downgrade_refuses_while_request_to_us_rows_exist(scratch):
+    cfg, url = scratch
+    command.upgrade(cfg, TAXONOMY_V11)
+    engine = create_engine(url)
+    with engine.begin() as conn:
+        _seed_one_of_each(conn, ["request_to_us"])
+    with pytest.raises(RuntimeError, match="request_to_us"):
+        command.downgrade(cfg, BEFORE_TAXONOMY_V11)
+    engine.dispose()

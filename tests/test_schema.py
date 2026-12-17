@@ -76,8 +76,10 @@ def test_migrations_match_models(db_engine):
     command.check(Config("alembic.ini"))
 
 
-def test_price_change_can_never_be_auto_closed(db):
-    _refused(db, AutonomyPolicy(exception_type="price_change", stage="auto_close", source="replay"))
+def test_commercial_change_can_never_be_auto_closed(db):
+    _refused(
+        db, AutonomyPolicy(exception_type="commercial_change", stage="auto_close", source="replay")
+    )
 
 
 def test_delay_can_be_auto_closed(db):
@@ -129,7 +131,7 @@ def test_one_message_can_create_several_exceptions(db):
     db.add_all(
         [
             SupplierException(message_id=msg.id, type="delay", state="new"),
-            SupplierException(message_id=msg.id, type="price_change", state="new"),
+            SupplierException(message_id=msg.id, type="commercial_change", state="new"),
         ]
     )
     db.flush()
@@ -358,4 +360,37 @@ def test_cm_message_carries_no_impact_number(db):
         db,
         SupplierException(message_id=_message(db).id, type="cm_message", severity="high"),
         "ck_exceptions_cm_message_has_no_severity",
+    )
+
+
+# PRD §6 taxonomy v1.1 (2026-12-17): three types broadened and renamed, one added.
+NEW_TYPES = ["shipment_discrepancy", "commercial_change", "part_change", "request_to_us"]
+RETIRED_TYPES = ["partial_shipment", "price_change", "substitution"]
+
+
+@pytest.mark.parametrize("type_", NEW_TYPES)
+def test_new_types_are_valid_in_every_typed_table(db, type_):
+    msg = _message(db)
+    db.add(SupplierException(message_id=msg.id, type=type_, state="new"))
+    db.add(AutonomyPolicy(exception_type=type_, stage="approve_all", source="replay"))
+    db.add(Playbook(exception_type=type_, severity="none", allowed_actions=[], approver="buyer"))
+    db.add(EvalCase(message_id=msg.id, expected_type=type_, split="dev", origin="hand_written"))
+    db.flush()
+
+
+@pytest.mark.parametrize("type_", RETIRED_TYPES)
+def test_retired_type_names_are_refused(db, type_):
+    _refused_by(
+        db,
+        SupplierException(message_id=_message(db).id, type=type_, state="new"),
+        "ck_exceptions_type_valid",
+    )
+
+
+def test_request_to_us_can_never_be_auto_closed(db):
+    """The supplier is waiting on us, often holding a shipment: a person must answer."""
+    _refused_by(
+        db,
+        AutonomyPolicy(exception_type="request_to_us", stage="auto_close", source="replay"),
+        "ck_autonomy_policy_auto_close_only_allowed_types",
     )

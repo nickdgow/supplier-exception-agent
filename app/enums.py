@@ -3,13 +3,18 @@
 from enum import StrEnum
 
 
-class ExceptionType(StrEnum):  # PRD §6
+class ExceptionType(StrEnum):  # PRD §6. One type per distinct next step for the buyer.
     DELAY = "delay"
-    PARTIAL_SHIPMENT = "partial_shipment"
-    PRICE_CHANGE = "price_change"
+    # short, over, wrong part, damaged in transit, missing packing list
+    SHIPMENT_DISCREPANCY = "shipment_discrepancy"
+    # price, surcharge, MOQ, payment terms, standard lead time, expedite fee quotes
+    COMMERCIAL_CHANGE = "commercial_change"
     QUALITY_HOLD = "quality_hold"
     END_OF_LIFE = "end_of_life"
-    SUBSTITUTION = "substitution"
+    # supplier proposes an alternate, or changes its own part (a PCN)
+    PART_CHANGE = "part_change"
+    # the supplier needs something from us before it ships
+    REQUEST_TO_US = "request_to_us"
     NOT_EXCEPTION = "not_exception"
     # From the contract manufacturer, not a supplier: no PO-line impact, always seen by a human.
     CM_MESSAGE = "cm_message"

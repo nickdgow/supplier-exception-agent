@@ -19,7 +19,10 @@ if config.config_file_name is not None:
 from app.config import get_settings  # noqa: E402
 from app.models import Base  # noqa: E402
 
-config.set_main_option("sqlalchemy.url", get_settings().database_url)
+# A caller (e.g. tests/test_migrations.py) may point Alembic at another database.
+config.set_main_option(
+    "sqlalchemy.url", config.attributes.get("database_url") or get_settings().database_url
+)
 target_metadata = Base.metadata
 
 # other values from the config, defined by the needs of env.py,
