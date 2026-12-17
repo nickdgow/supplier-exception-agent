@@ -250,7 +250,7 @@ The agent's value only shows when the data is as messy as a real company's. The 
 ## 11. Evals
 
 - **Two sets, because 80 cases is too few to measure 7 types** (~4 per type in a 30-case test split):
-  - **Gold set:** 80 messages (~60 exceptions, ~20 not-exceptions), **all labeled blind by you**. Split **50 dev / 30 test**; tune only on dev. These carry the hard cases. Authorship is hybrid (decided 2026-12-17):
+  - **Gold set:** 80 messages (~60 exceptions, ~20 not-exceptions), **all labeled blind by you**. Split **50 dev / 30 test**; tune only on dev. **The test split is locked** (`evals/lock.py`, run in CI): its answer keys in `evals/gold/test/` are recorded by hash, and a commit that changes them together with agent code fails. Relabeling is allowed, in its own commit, so a change can never edit the answer key that judges it. These carry the hard cases. Authorship is hybrid (decided 2026-12-17):
     - **~60 drafted by Claude** from the story core and a style spec (one-liners, forwarded chains, non-native English, ERP auto-notices, wrong or missing PO numbers). The drafter's intended labels are stored separately and never shown to you while labeling.
     - **~20 grounded in your real experience, written by a different model family, never Claude (decided 2026-12-17).** The protocol, in `evals/`:
       1. **Situation cards:** one per real situation from your past supplier work, rewritten as fictional: what happened, who sends it, what they get wrong or leave out, what the buyer actually did. **No exception type on the card.** Claude drafts them; you correct them.

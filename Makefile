@@ -1,4 +1,4 @@
-.PHONY: install db-up db-down migrate seed seed-load dev test lint fmt
+.PHONY: install db-up db-down migrate seed seed-load dev test verify lint fmt
 
 install:
 	python3 -m venv .venv
@@ -24,6 +24,9 @@ dev:
 
 test:
 	.venv/bin/pytest
+
+verify:  # run the product end to end on a throwaway database (needs make db-up)
+	.venv/bin/python -m verify
 
 lint:
 	.venv/bin/ruff check .

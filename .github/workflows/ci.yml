@@ -25,6 +25,8 @@ jobs:
       REQUIRE_DB: "1"
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # the eval lock reads every commit in the push
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -32,3 +34,5 @@ jobs:
       - run: ruff check . && ruff format --check .
       - run: alembic upgrade head
       - run: pytest
+      - run: python -m verify
+      - run: python -m evals.lock check --range "${{ github.event.pull_request.base.sha || github.event.before }}..${{ github.sha }}"
