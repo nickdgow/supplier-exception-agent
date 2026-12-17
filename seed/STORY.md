@@ -100,6 +100,8 @@ Terms keyed from signed agreements, each citing its clause (PRD §9 `contract_te
 | M18 | Kestrel | Request to us | 2210-M shipment held at customs until we send a valuation letter and HS code; the action is ours, so the draft is our answer |
 | M19 | Strand | Shipment discrepancy (wrong part) | 8015-Y shipped instead of 8015-X; nothing usable arrived, so impact is as if nothing shipped |
 
-**Who writes what (decided 2026-12-17, PRD §11):** Claude drafts these ~15 story messages and ~55
-more from a style spec; the owner writes ~10 from real-world patterns; the owner labels all 80 blind,
-without seeing the drafter's intended labels. Accuracy on the owner's ~10 is reported separately.
+**Who writes what (decided 2026-12-17, PRD §11):** ~20 messages are grounded in the owner's real
+supplier work and written by a different model family from situation cards (`evals/owner_set/`).
+Story messages that came from those situations (M15–M19) are written that way, not by Claude.
+Claude drafts the other story messages and the rest of the ~60 from a style spec. The owner labels
+all 80 blind; accuracy on the grounded ~20 is reported separately.

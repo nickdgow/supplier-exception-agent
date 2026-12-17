@@ -1,0 +1,425 @@
+# Situation cards for the grounded ~20 gold-set emails (PRD §11).
+#
+# Each card is a real supplier situation from the owner's past work, rewritten as fictional
+# (Northbeam Robotics, seed/STORY.md). Claude drafted these; the owner corrects them.
+#
+# Rules for every card:
+# - No exception type. The type is decided later, when the owner labels the finished email blind.
+# - Fictional people, companies and .example domains only. Phone numbers, if any, use 555-01xx.
+# - Exact facts (part numbers, quantities, dates, PO numbers) go in `situation`: the writer must
+#   keep them, and roughening never touches a token containing a digit.
+# - `buyer_did` is for the owner and the labeling notes only. It is NEVER sent to the writing
+#   model, because it is close to the expected action.
+# - `pinned_format` (optional) fixes the email's format. reply_with_history, forwarded and
+#   system_notice depend on the situation, so only a card can choose them; otherwise the style
+#   card picks a length: one_liner, short or detailed.
+# - Avoid naming an exception type in the text (e.g. "delay", "quality hold"): it primes the
+#   writer. A test checks this.
+#
+# PO numbers here are pinned facts: the seed generator must create matching POs.
+
+[[situation]]
+id = "S01"
+sent = "2027-02-08T16:42:00+01:00"
+sender_name = "Marco Bianchi"
+sender_role = "account manager at a distributor"
+sender_company = "Arrowpoint Distribution"
+sender_email = "marco.bianchi@arrowpoint.example"
+pinned_format = "forwarded"
+situation = """
+Arrowpoint distributes the 3105-L lidar made by Lumen Optics. Northbeam's PO 10270 is for 40 pcs
+of 3105-L, due 2027-02-24. Arrowpoint passes on that Lumen "has a production issue" and the date
+is now "likely mid-March". Arrowpoint offers to ship "an equivalent unit, the 3105-L2" sooner.
+"""
+omits_or_gets_wrong = """
+No firm date: the real cause is at the manufacturer, one tier down, and the distributor is guessing.
+Calls the 3105-L2 "equivalent", but it is not an approved source for Northbeam.
+"""
+buyer_did = """
+Contacted Lumen directly for a committed date. Asked engineering whether the 3105-L2 could be used
+(it had been informally approved, but was not in approved sources).
+"""
+
+[[situation]]
+id = "S02"
+story_message = "M15"
+sent = "2027-02-09T08:05:00-05:00"
+sender_name = "Luis Ortega"
+sender_role = "production planner at the contract manufacturer"
+sender_company = "Meridian Assembly"
+sender_email = "l.ortega@meridian-assembly.example"
+situation = """
+Meridian's weekly production update. The changeover tooling for the Rover R1 line was expected
+from Meridian's tooling vendor on 2027-02-26 and is now expected on 2027-03-12. So work order
+WO-5001 (40 x Rover R1) will not start on 2027-03-09 as planned; Meridian now says "approx.
+2027-03-23". The rest of the update is routine (Arm A1 and Dock D1 builds on track).
+"""
+omits_or_gets_wrong = """
+The slip is buried in the middle of a routine weekly update. The new start date is only
+approximate, and the update doesn't mention whether staffing is also a constraint.
+"""
+buyer_did = """
+Asked Meridian to confirm the realistic start, including line readiness and staffing. Held off on
+paying for an Acme expedite, since a later build start could make it unnecessary.
+"""
+
+[[situation]]
+id = "S03"
+story_message = "M16"
+sent = "2027-02-09T13:20:00-05:00"
+sender_name = "Kim Tran"
+sender_role = "materials buyer at the contract manufacturer"
+sender_company = "Meridian Assembly"
+sender_email = "k.tran@meridian-assembly.example"
+situation = """
+Meridian buys the 7700-T fastener kit itself (turnkey) from Bolt & Nut Supply. Meridian has 120
+kits on hand and needs about 400 for February builds; Bolt & Nut is late. Meridian "may need to
+split WO-5002" and asks whether Northbeam can "help push Bolt & Nut".
+"""
+omits_or_gets_wrong = """
+Doesn't say which builds are short or by how much. Asks Northbeam to chase a supplier that
+Meridian buys from, not Northbeam.
+"""
+buyer_did = """
+Escalated to the ops lead. Asked Meridian for the shortfall by work order. No impact number:
+Northbeam holds no PO for this part.
+"""
+
+[[situation]]
+id = "S04"
+sent = "2027-02-10T09:30:00+08:00"
+sender_name = "Jo Rivera"
+sender_role = "customer service lead at a plastics supplier"
+sender_company = "Acme Plastics"
+sender_email = "jo.rivera@acme-plastics.example"
+pinned_format = "reply_with_history"
+situation = """
+A reply in the thread "RE: PO 10233 schedule". Earlier in the thread Acme said the remaining
+300 pcs of 4410-B on PO 10233 would ship 2027-03-14, and Northbeam asked whether any could be
+expedited. Acme now says it can air-ship 120 pcs on 2027-02-26 for USD 1,850 in air freight; the
+other 180 pcs stay on the 2027-03-14 sea shipment. Acme needs confirmation by 2027-02-12 to book.
+"""
+omits_or_gets_wrong = """
+Ends with "please confirm and we will proceed", as if the expedite were already agreed. Doesn't
+say who pays the air freight.
+"""
+buyer_did = """
+Routed the fee to the ops lead for approval before replying. Did not confirm by email until it was
+approved.
+"""
+
+[[situation]]
+id = "S05"
+sent = "2027-02-09T15:10:00-05:00"
+sender_name = "Ana Lima"
+sender_role = "receiving coordinator at the contract manufacturer"
+sender_company = "Meridian Assembly"
+sender_email = "a.lima@meridian-assembly.example"
+situation = """
+Volta Cells' shipment of 60 x 5120-P battery packs (PO 10262) arrived at Meridian on 2027-02-08
+without the battery test summary that must accompany every lot. Meridian is holding the packs at
+receiving until the document arrives.
+"""
+omits_or_gets_wrong = """
+Doesn't say whether the packs are needed for this week's builds. Says only that they'll "hold
+until docs received", with no one assigned to get the document.
+"""
+buyer_did = """
+Asked Volta for the test summary. Checked which Dock D1 and Rover R1 builds needed the packs.
+"""
+
+[[situation]]
+id = "S06"
+story_message = "M17"
+sent = "2027-02-08T11:00:00-05:00"
+sender_name = "Grace Oduya"
+sender_role = "quality engineer at the contract manufacturer"
+sender_company = "Meridian Assembly"
+sender_email = "g.oduya@meridian-assembly.example"
+situation = """
+A humidity excursion in one of Meridian's storage areas over the weekend. 180 x 2210-M servos
+(consigned stock owned by Northbeam) were in that area and are quarantined pending an assessment.
+Meridian suggests asking Kestrel Motion, the manufacturer, whether the units are affected.
+"""
+omits_or_gets_wrong = """
+Says "some units may be affected" without saying how many or for how long the excursion lasted.
+No timeline for the assessment.
+"""
+buyer_did = """
+Routed it to quality. Asked Kestrel for its assessment criteria. Checked which builds use 2210-M.
+"""
+
+[[situation]]
+id = "S07"
+sent = "2027-02-05T10:15:00-05:00"
+sender_name = "Raj Mehta"
+sender_role = "inside sales representative"
+sender_company = "NFE Supply (Northfield Electronic Components)"
+sender_email = "raj.mehta@nfesupply.example"
+situation = """
+Mostly a sales email: pricing for the new 7021-E revision C encoder (USD 41.20 at 500 pcs, lead
+time 8 weeks). In the second paragraph: PO 10312 for 200 pcs of 7020-E will ship 2027-03-04
+instead of 2027-02-18.
+"""
+omits_or_gets_wrong = """
+The new ship date is mentioned in passing after the sales pitch, with no reason given.
+"""
+buyer_did = """
+Logged the 7020-E delay against PO 10312. Forwarded the 7021-E pricing to engineering; the quote
+itself needed no action.
+"""
+
+[[situation]]
+id = "S08"
+sent = "2027-02-09T17:40:00+08:00"
+sender_name = "Wendy Lin"
+sender_role = "accounts receivable and logistics coordinator"
+sender_company = "Cobalt Circuits"
+sender_email = "wendy.lin@cobaltcircuits.example"
+situation = """
+"Please find invoice and shipping details." PO 10288 is for 150 x 6600-C at USD 84.00. Cobalt
+shipped 120 pcs on 2027-02-09. Invoice INV-55821 bills 150 pcs at USD 86.50.
+"""
+omits_or_gets_wrong = """
+Never says the shipment is short or that the invoice price differs from the PO. The buyer has to
+spot both. No date for the remaining 30 pcs.
+"""
+buyer_did = """
+Disputed the invoice (quantity and price). Asked when the remaining 30 pcs would ship.
+"""
+
+[[situation]]
+id = "S09"
+sent = "2027-02-04T14:25:00-05:00"
+sender_name = "Dev Ramaswamy"
+sender_role = "program manager at the contract manufacturer"
+sender_company = "Meridian Assembly"
+sender_email = "d.ramaswamy@meridian-assembly.example"
+situation = """
+Change order CO-0417 for work order WO-5003 (Arm A1), to rework cable routing. Line items:
+rework labour, 14 hours at USD 65; cable ties and sleeving, USD 38; and "engineering services,
+6 hours at USD 120" (USD 720). Asks for approval to proceed.
+"""
+omits_or_gets_wrong = """
+Says "per our discussion", but the engineering-services charge was never discussed.
+"""
+buyer_did = """
+Queried the engineering-services charge before approving the change order.
+"""
+
+[[situation]]
+id = "S10"
+story_message = "M18"
+sent = "2027-02-10T07:55:00+09:00"
+sender_name = "Haruto Sato"
+sender_role = "export coordinator"
+sender_company = "Kestrel Motion"
+sender_email = "h.sato@kestrel-motion.example"
+pinned_format = "forwarded"
+situation = """
+Kestrel forwards a message from the customs broker. Kestrel's shipment of 200 x 2210-M servos
+(PO 10251, air waybill 618-22047315) is held at US import customs. As importer of record,
+Northbeam must send a valuation letter and confirm the HS code before release. Storage charges
+start on 2027-02-12.
+"""
+omits_or_gets_wrong = """
+The broker's request is at the bottom of a long forwarded chain. The storage-charge deadline is
+buried in the broker's text.
+"""
+buyer_did = """
+Sent the valuation letter and HS code to the broker the same day. The action was Northbeam's, not
+Kestrel's.
+"""
+
+[[situation]]
+id = "S11"
+story_message = "M19"
+sent = "2027-02-08T12:30:00-06:00"
+sender_name = "Erin Walsh"
+sender_role = "customer service representative"
+sender_company = "Strand Interconnect"
+sender_email = "erin.walsh@strand-ic.example"
+situation = """
+Strand's warehouse shipped 2 reels of 8015-Y against PO 10295 line 1, which was for 8015-X
+(1 reel = 2,000 pcs). Replacement 8015-X ships 2027-02-19. Strand asks Northbeam to return the
+8015-Y using RMA 7731.
+"""
+omits_or_gets_wrong = """
+Talks in reels, while the PO is in pieces. Doesn't say whether the replacement is the full
+quantity.
+"""
+buyer_did = """
+Arranged the return. Treated it as if nothing had shipped and checked the builds that need 8015-X.
+"""
+
+[[situation]]
+id = "S12"
+sent = "2027-02-10T06:50:00-06:00"
+sender_name = "Tom Becker"
+sender_role = "owner of a small machine shop"
+sender_company = "Granite Machining"
+sender_email = "tom@granitemachining.example"
+pinned_format = "one_liner"
+situation = """
+PO 10301 is for 100 x 3300-A brackets due 2027-02-15. Granite will ship 60 on 2027-02-15 and the
+remaining 40 on 2027-03-08, because of a material shortage.
+"""
+omits_or_gets_wrong = """
+Very short and casual. Doesn't restate the PO quantity.
+"""
+buyer_did = """
+Recorded the split delivery and checked the Arm A1 builds against it.
+"""
+
+[[situation]]
+id = "S13"
+sent = "2027-02-05T16:05:00+08:00"
+sender_name = "Jo Rivera"
+sender_role = "customer service lead at a plastics supplier"
+sender_company = "Acme Plastics"
+sender_email = "jo.rivera@acme-plastics.example"
+attachment = "drawing-4410-B-revD.pdf"
+situation = """
+Acme sends an updated drawing for the 4410-B housing, revision D (attached), with a change to a
+mounting boss height. Acme asks for approval by 2027-02-17 so it can use the new tool for PO 10233
+line 3 (1,200 pcs due 2027-06-30).
+"""
+omits_or_gets_wrong = """
+Calls it a "minor change, no fit impact" without evidence. Ties the approval to a shipment, which
+puts pressure on the buyer.
+"""
+buyer_did = """
+Sent the drawing to engineering for review. Did not approve it from the buyer's desk.
+"""
+
+[[situation]]
+id = "S14"
+sent = "2027-02-03T09:00:00-06:00"
+sender_name = "Erin Walsh"
+sender_role = "customer service representative"
+sender_company = "Strand Interconnect"
+sender_email = "erin.walsh@strand-ic.example"
+situation = """
+From 2027-03-01, all 8015-X orders must be in full reels of 2,000 pcs. Strand says it will adjust
+open PO 10295 line 2, currently 500 pcs, to 2,000 pcs "unless you advise otherwise".
+"""
+omits_or_gets_wrong = """
+Plans to change an open PO on its own unless Northbeam objects. Mixes reels and pieces.
+"""
+buyer_did = """
+Objected to the change to the open PO and routed the new minimum order quantity for approval.
+"""
+
+[[situation]]
+id = "S15"
+sent = "2027-02-04T11:30:00+08:00"
+sender_name = "Wendy Lin"
+sender_role = "sales coordinator"
+sender_company = "Cobalt Circuits"
+sender_email = "wendy.lin@cobaltcircuits.example"
+pinned_format = "reply_with_history"
+situation = """
+Subject line reads like a price change for 6600-C. In fact it answers Northbeam's request for a
+quote on second-half 2027 volumes (300 pcs per month): USD 88.00 per piece, valid for 60 days.
+Open POs are not affected.
+"""
+omits_or_gets_wrong = """
+The subject ("Price update 6600-C") makes it look like a change to existing pricing.
+"""
+buyer_did = """
+Forwarded it to sourcing for the volume decision. No action on any open PO.
+"""
+
+[[situation]]
+id = "S16"
+sent = "2027-02-02T10:00:00+01:00"
+sender_name = "Katrin Vogel"
+sender_role = "customer service, manufacturer"
+sender_company = "Lumen Optics"
+sender_email = "customer.service@lumen-optics.example"
+pinned_format = "system_notice"
+situation = """
+A customer notice: from 2027-04-01, all 3105-L production moves to Lumen's plant in Dresden.
+Standard lead time goes from 10 weeks to 14 weeks. Orders already confirmed are not affected.
+"""
+omits_or_gets_wrong = """
+A generic "Dear valued customer" notice, not addressed to Northbeam's orders specifically.
+"""
+buyer_did = """
+Updated planning lead times for 3105-L and checked when the next order would need placing.
+"""
+
+[[situation]]
+id = "S17"
+sent = "2027-02-08T14:45:00-05:00"
+sender_name = "Kim Tran"
+sender_role = "materials buyer at the contract manufacturer"
+sender_company = "Meridian Assembly"
+sender_email = "k.tran@meridian-assembly.example"
+situation = """
+45 x 5120-P battery packs (Volta lot V2209, consigned stock at Meridian) reach their 12-month
+shelf life on 2027-03-15. The planned Dock D1 builds won't use them before then. Meridian asks
+whether to scrap or return them, and wants an answer "by Friday".
+"""
+omits_or_gets_wrong = """
+Asks for a decision on a short deadline without saying what happens if no answer comes.
+"""
+buyer_did = """
+Asked Volta whether the lot could be re-tested to extend shelf life. Planned replacement stock.
+"""
+
+[[situation]]
+id = "S18"
+sent = "2027-02-09T10:20:00-05:00"
+sender_name = "Ana Lima"
+sender_role = "receiving coordinator at the contract manufacturer"
+sender_company = "Meridian Assembly"
+sender_email = "a.lima@meridian-assembly.example"
+situation = """
+4 reels arrived at Meridian's dock on 2027-02-08 that "look like Strand stuff", without a packing
+list. Meridian can't receive them into stock, so they are sitting on the dock.
+"""
+omits_or_gets_wrong = """
+No PO number and no part number. Reads like a routine receiving note.
+"""
+buyer_did = """
+Got Strand to email the packing list so Meridian could receive the reels. Until then, the parts
+were unusable for builds.
+"""
+
+[[situation]]
+id = "S19"
+sent = "2027-02-03T13:00:00-06:00"
+sender_name = "Pat Greene"
+sender_role = "quality manager"
+sender_company = "Bolt & Nut Supply"
+sender_email = "pat.greene@boltnut.example"
+situation = """
+Bolt & Nut's annual quality agreement renewal: it asks Northbeam to sign the updated agreement by
+2027-03-31. Nothing is held up in the meantime.
+"""
+omits_or_gets_wrong = """
+Subject line says "URGENT" although nothing is blocked.
+"""
+buyer_did = """
+Forwarded it to quality to sign before the deadline. No other action.
+"""
+
+[[situation]]
+id = "S20"
+sent = "2027-02-08T09:10:00+08:00"
+sender_name = "Wendy Lin"
+sender_role = "sales coordinator"
+sender_company = "Cobalt Circuits"
+sender_email = "wendy.lin@cobaltcircuits.example"
+pinned_format = "system_notice"
+situation = """
+Cobalt's supplier portal is down for maintenance this week, so order confirmations will come by
+email until it is back.
+"""
+omits_or_gets_wrong = """
+Nothing. An ordinary notice.
+"""
+buyer_did = """
+Nothing.
+"""

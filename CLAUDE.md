@@ -29,6 +29,7 @@ New migration: `.venv/bin/alembic revision --autogenerate -m "..."`, then read t
 - `app/agent/`: Claude tool-use agent and its tools (PRD §10).
 - `app/connectors/`: map source-system records into the canonical model. `file_drop.py` loads the exports in `seed/` (formats in `seed/README.md`); upsert by `(source_system, external_id)`, reject bad rows with a reason, never write back to a source.
 - `seed/`: synthetic company. `STORY.md` is the hand-written story core (the owner approves changes); everything else is generated around it with a fixed seed.
+- `evals/`: eval tooling, not part of the app. `evals/emailgen/` writes the grounded gold-set emails (PRD §11) from the owner's situation cards in `evals/owner_set/situations.toml`, using OpenAI or Google, **never Claude** (the agent must not be graded on its own model family's writing). Cards carry no label; `buyer_did` is never sent to the writer. Drafts and their provenance go to `evals/owner_set/drafts/`; never overwrite a draft the owner may have edited.
 - `migrations/`: Alembic. `tests/`: pytest.
 - `private/`: the owner's real reference material. Git-ignored. Read it only when asked, and never copy names, companies, people, prices or other identifying details from it into committed files, seeds, evals or fixtures; anything derived from it is rewritten as fictional first.
 
