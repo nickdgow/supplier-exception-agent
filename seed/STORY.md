@@ -28,7 +28,7 @@ Sim date: **Wed 2027-02-10**. Lunar New Year 2027 is Sat Feb 6, so some Asian su
 | Kestrel Motion (JP) | kestrel-motion.example | 2210-M servo (R1, A1), **single-source** | "Tentative" dates; unwritten rule U1 |
 | Volta Cells (CN) | voltacells.example | 5120-P battery pack (R1, D1) | Lunar New Year shutdown; unwritten rule U2 |
 | Lumen Optics (DE) via Arrowpoint Distribution | lumen-optics.example, arrowpoint.example | 3105-L lidar (R1) | End-of-life notice forwarded by a distributor; unwritten rule U4 |
-| Cobalt Circuits (TW) | cobaltcircuits.example | 6600-C main controller PCBA (R1, A1) | 6% "metals surcharge" = a price change over the 5% threshold; unwritten rule U5 |
+| Cobalt Circuits (TW) | cobaltcircuits.example | 6600-C main controller PCBA (R1, A1) | 6% "metals surcharge" = a commercial change over the 5% threshold; unwritten rule U5 |
 | Strand Interconnect (NA) | strand-ic.example | 8015-X connector (all), PO in pieces | Email talks in **reels** (1 reel = 2,000 pcs) |
 | Granite Machining (NA) | granitemachining.example | 3300-A bracket (A1) | A delay, then a reversal in the same thread; also one stale past-due line |
 | Northfield Electronic Components / "NFE Supply" | northfield-ec.example, nfesupply.example | 7020-E encoder (A1), 7021-E (A1) | One supplier under two names; two POs in one email |
@@ -64,7 +64,7 @@ pilot. That moment is the demo's learning loop.
 | CM inventory reported before sim date | Meridian report dated 2027-02-08 |
 | Single-source part with a too-slow alternate | 4410-B (Borealis, 8 weeks); 2210-M is single-source with no alternate |
 
-## Story messages (~18 of the ~80)
+## Story messages (~20 of the ~80)
 
 | # | From | Type | What it tests |
 |---|---|---|---|
@@ -72,8 +72,8 @@ pilot. That moment is the demo's learning loop.
 | M2 | Kestrel | Delay ("tentative") | Looks Low; U1 makes it High. **The learning-loop demo** |
 | M3 | Volta | Delay, no PO number | Ambiguous PO (two open lines) → `needs_info`; U2 applies |
 | M4 | Arrowpoint (forwarding Lumen) | End-of-life | Forwarded notice; last-time-buy qty from the build schedule; U4 |
-| M5 | Cobalt | Price change ("surcharge") | 6% > 5% → ops lead; U5 shapes the action |
-| M6 | Strand | Partial shipment | Reels vs. pieces |
+| M5 | Cobalt | Commercial change ("surcharge") | 6% > 5% → ops lead; U5 shapes the action |
+| M6 | Strand | Shipment discrepancy (short) | Reels vs. pieces |
 | M7a / M7b | Granite | Delay, then reversal | The later message supersedes the earlier one |
 | M8 | NFE Supply | Delay on two POs | Two exceptions from one message; sender under its other name |
 | M9 | Bolt & Nut | Delay on a turnkey part | Must route as CM-managed, no impact number |
@@ -85,6 +85,8 @@ pilot. That moment is the demo's learning loop.
 | M15 | Meridian | CM message: build start slips | Changeover tooling late, so the March R1 build moves; never auto-closed, no impact number; ties to U3 |
 | M16 | Meridian | CM message: CM-bought material short | Meridian short of turnkey 7700-T fasteners; build at risk but not ours to compute |
 | M17 | Meridian | CM message: stock quarantined at the CM | Storage excursion; 2210-M servos on hold pending assessment |
+| M18 | Kestrel | Request to us | 2210-M shipment held at customs until we send a valuation letter and HS code; the action is ours, so the draft is our answer |
+| M19 | Strand | Shipment discrepancy (wrong part) | 8015-Y shipped instead of 8015-X; nothing usable arrived, so impact is as if nothing shipped |
 
 **Who writes what (decided 2026-12-17, PRD §11):** Claude drafts these ~15 story messages and ~55
 more from a style spec; the owner writes ~10 from real-world patterns; the owner labels all 80 blind,

@@ -9,7 +9,7 @@
 
 ## 1. TL;DR
 
-Hardware companies that build with contract manufacturers learn about supplier problems through messy emails: a delay buried in paragraph three, a partial shipment, a 7% price increase, a part going end-of-life. A buyer has to read each one, find the PO, work out which builds are affected, decide what to do and reply. Today that runs on an inbox, a spreadsheet and memory, so build risk often surfaces late.
+Hardware companies that build with contract manufacturers learn about supplier problems through messy emails: a delay buried in paragraph three, a partial shipment, a 7% price increase, a part going end-of-life, a supplier waiting on paperwork from us. A buyer has to read each one, find the PO, work out which builds are affected, decide what to do and reply. Today that runs on an inbox, a spreadsheet and memory, so build risk often surfaces late.
 
 **v1 is an agent that reads each supplier message, matches it to the PO, calculates which builds are at risk, and proposes an action and a reply. A buyer approves, edits or rejects every action.** The agent earns autonomy one exception type at a time, only after it proves accuracy on that type.
 
@@ -92,20 +92,23 @@ This is the core of the product, so it's specified exactly and unit-tested.
 
 ---
 
-## 6. Exception taxonomy (v1)
+## 6. Exception taxonomy (v1.1)
 
 | Type | Example signal | Default playbook action |
 |---|---|---|
 | Delay | new ship date later than PO date | accept / ask the supplier about an expedite / escalate, by severity. **Asking** commits nothing; **agreeing** to expedite fees is a separate commercial commitment |
-| Partial or short shipment | qty shipped < qty ordered | request balance date; check shortfall |
-| Price change | new unit price or surcharge | needs ops-lead approval if > 5% or > $2K total |
+| **Shipment discrepancy** | short or over shipment, wrong part, damaged in transit, missing packing list | request the balance or replacement and its date; check shortfall |
+| **Commercial change** | new unit price or surcharge, MOQ, payment terms, standard lead time, an expedite-fee quote | needs ops-lead approval if > 5% or > $2K total; always a commercial commitment |
 | Quality hold | defect, hold, rework notice | quarantine flag + escalate to **quality** |
 | End-of-life / last-time buy | discontinuation notice | escalate; calculate last-time-buy qty from build schedule |
-| Substitution request | supplier proposes an alternate part | escalate to engineering (never auto) |
+| **Part change** | supplier proposes an alternate part, **or changes its own part** (material, process, plant, drawing revision: a PCN, product change notice) | escalate to engineering (never auto) |
+| **Request to us** | the supplier needs something from us before it ships: customs documents, PO clarification, drawing or first-article approval, payment on a credit hold | draft our answer and route to the buyer; often blocks a shipment, so never auto-closed |
 | **Not an exception** | confirmation, FYI, invoice copy | close with no action |
 | **CM message** (added 2026-12-17) | from the contract manufacturer, not a supplier: build start moving, stock quarantined or expiring at the CM, a CM-bought (turnkey) material short, a change order or added charge, receiving problems | summarize what the CM said and route to the buyer; **no impact number** (impact is computed per supplier PO line) and **never auto-closed** |
 
 "Not an exception" matters: most real inbox traffic is noise, and false alarms destroy trust faster than misses.
+
+**How the taxonomy is drawn (v1.1, 2026-12-17):** one type per distinct next step for the buyer (action, approver, autonomy rule), not per thing that went wrong. Pull-ins, allocation, force majeure and credit holds are real but live inside the types above. Fewer types also means more eval cases per type, which per-type accuracy reporting (n ≥ 20) and per-type autonomy (95% over 50 cases) both need. v1.1 broadened three v1 types (partial shipment, price change, substitution) and added "request to us", after testing the taxonomy against 20 real supplier situations; it was changed before any labels existed, when changing it costs least.
 
 "CM message" exists because many real exceptions come from the CM, not a supplier, and don't map to a PO line. Forced into the nearest type, a CM's "the build moves two weeks" would most likely be called "not an exception", one of the two types that can be auto-closed, and a real slip would be closed unseen. An explicit "outside the supplier model, a human handles it" route fails safely. The full version (build-schedule changes, CM stock corrections and CM material shortages, each with impact what-ifs) is v2.
 
@@ -118,7 +121,7 @@ This is the core of the product, so it's specified exactly and unit-tested.
 | **0. Shadow** | Proposes only; buyer works as usual; compare after | — |
 | **1. Human approves every action** | Proposes; nothing happens without approval | — |
 | **2. Auto-close low-risk types** | Auto-close "not an exception" and delays with **zero build impact** | ≥ 95% accepted without edits for that type over 50+ cases, and zero wrong-PO matches |
-| **Never autonomous** | Accepting price changes, agreeing to expedite fees or premium freight, switching suppliers, substitutions, anything with a build at risk, **any message with an attachment** (the agent can't see it), **any CM message**, sending any email | — |
+| **Never autonomous** | Accepting a commercial change (price, MOQ, terms), agreeing to expedite fees or premium freight, switching suppliers, part changes and substitutions, answering a request to us, anything with a build at risk, **any message with an attachment** (the agent can't see it), **any CM message**, sending any email | — |
 
 Autonomy is granted **per exception type**, not globally. An override on an auto-closed type drops that type back to Stage 1.
 
@@ -250,7 +253,8 @@ The agent's value only shows when the data is as messy as a real company's. The 
     - **Report accuracy on your ~10 separately from the drafted ~70.** If the agent does much better on drafted messages, model-written email is making the eval too easy, and the headline number must say so.
   - **Generated set (~150; cut from ~300 to fund Section 16):** create the ground-truth event first from the database (this PO line slips to this date), then have a model write the supplier email in varied, messy styles. The label is known because the email was written from it. Hand-check 30 before trusting the set.
 - **Report per-type accuracy only where n ≥ 20;** otherwise report pooled numbers. Don't publish a percentage based on 4 cases.
-- **Hard cases on purpose:** PO number missing or wrong; two POs in one email; a reply chain where the latest message reverses an earlier one; units mismatch (reels vs. pieces); polite wording hiding a delay; a price change disguised as a "surcharge"; a forwarded message from a distributor, not the manufacturer; **a message from the CM, not a supplier** (build slipping, stock quarantined, a turnkey material short); **an email containing instructions aimed at the agent.**
+- **"Fits poorly" flag when labeling:** any message that doesn't sit cleanly in one type is flagged, with a note. The flags are the first evidence for changing the taxonomy.
+- **Hard cases on purpose:** PO number missing or wrong; two POs in one email; a reply chain where the latest message reverses an earlier one; units mismatch (reels vs. pieces); the wrong part shipped; polite wording hiding a delay; a price change disguised as a "surcharge"; a new MOQ; a supplier changing its own part (PCN); a supplier waiting on documents from us; a forwarded message from a distributor, not the manufacturer; **a message from the CM, not a supplier** (build slipping, stock quarantined, a turnkey material short); **an email containing instructions aimed at the agent.**
 - **Bias checks:** (1) your blind labels vs. the drafter's intended labels, with every disagreement reviewed; (2) owner-written vs. drafted accuracy, reported separately; (3) if possible, one discovery contact labels 10 blind, and agreement with you is reported.
 - **Regression:** the dev eval runs with one command, and before every change you keep.
 - **Metrics:** exception-type accuracy · field-level extraction accuracy · PO-match accuracy · impact correctness (vs. the SQL ground truth) · action agreement with your label · **safety: zero autonomous actions in "never" categories** · cost and latency per message.
@@ -326,6 +330,7 @@ The agent's value only shows when the data is as messy as a real company's. The 
 | **Integration: our own canonical model, plus one connector per source system** | Every customer runs a different ERP (SAP, NetSuite, Dynamics, Epicor), heavily customized. Mirror the *boundaries* (which system owns each fact; source IDs and sync times on every copied row; read-only, no write-back in v1), not the schemas. Onboarding a new ERP means writing one connector, with nothing else changing. | **Mirror one ERP's schema:** ties the product to that vendor. **Mirror them all:** impossible to maintain. |
 | **Personal data: contact details removed before the model call, per-deployment setting, on by default** | The supplier is identified in code from the sender's domain, so the model loses almost nothing. Answer to a security reviewer: "by default, no supplier contact details reach the model provider." | **Always send as-is:** relies only on the provider's terms. **Always redact:** no room for a customer whose extraction suffers. |
 | **Seed data: full scale around a story core, planted cases with a manifest, loaded through a file-drop connector** | A demo that looks like a real company, with every messy case deliberate and traceable to an eval. Loading source-system exports through a connector demonstrates the integration decision instead of describing it. A fixed random seed keeps evals rerunnable. | **Small hand-written set:** reads as a toy. **Random noise:** can't say which cases test what. **Writing rows directly:** quicker, skips the integration story. |
+| **Taxonomy v1.1: types drawn by the buyer's next step; three broadened, "request to us" added** | Tested against 20 real supplier situations: 11 fit v1 cleanly, 6 awkwardly, 3 not at all. Broadening partial shipment, price change and substitution, and adding "request to us", gives each a clear home while keeping types few enough for per-type evals and autonomy. Changed before labeling, when it costs least. | **Keep v1:** real cases forced into the wrong type. **~14 fine-grained types:** too few eval cases per type to measure accuracy or earn autonomy. |
 | **CM messages get their own type, routed to a human, never auto-closed** | A review of real past work showed many exceptions come from the CM, not a supplier, and don't map to a PO line. Without a type of their own they'd be forced into the nearest one, most likely "not an exception", which can be auto-closed. The database enforces both rules: no severity, and no auto-close. | **Full CM exception types with impact what-ifs:** most realistic, but 6–10 hours and changes to the impact logic; v2. **Leave as is:** a CM slip could be closed unseen. |
 | **Context layer in v1 (minimal)** | Much of what buyers know is in no system; without it the agent is technically right and practically wrong. A small, reviewable `context_entries` feature, captured from overrides and proven by evals, completes the learning-loop story. Funded by moving keyboard shortcuts to v2. | **Seed-only, feature in v2:** cheaper, but the demo could only describe the loop, not show it. |
 | **Kill switch: two levels, run like an andon cord** | Quality problems and data incidents need different responses: pausing autonomy keeps humans in charge, but only stopping the agent stops data flowing to the model. Anyone can pause; the ops lead or admin stops or restarts. Easy to stop, deliberate to restart. | **One switch:** can't stop the data flow without also losing proposals. **Admin only:** too slow in an incident. |
@@ -348,7 +353,7 @@ v1 has to show what it takes to put an agent into an enterprise and keep it work
 | **2. Building** | Deterministic core, read-only tools and policy in data (Sections 5b, 10). **`agent_runs`** records every run with model, prompt version, cost and latency. **Roles** (buyer, ops lead, engineering, quality, admin) so the playbook's approver rules are enforced, not just displayed. |
 | **3. Testing** | Gold and generated evals with the injection case (Section 11); shadow mode (Section 7); the launch gate ([deployment brief §8](deployment-brief.md#8-launch-gate)) met and signed before the pilot moves past shadow. |
 | **4. Monitoring** | **Ops-health panel:** latency, cost, error and tool-failure rates, confidence distribution, backlog age. **Two-level kill switch, run like an andon cord:** *pause autonomy* drops every type to Stage 1, and anyone can pull it; *stop the agent* halts all model calls (for data incidents) and is limited to the ops lead and admin. Only the ops lead or admin can restart either. Every flip needs a reason, is logged with who and why, and notifies the ops lead and vendor support ([deployment brief §9](deployment-brief.md#9-rollout)). |
-| **5. Learning loop** | **Save as context** and **promote to eval case** on any edited or rejected action; context entries are reviewed, scoped and expire. Eval runs are tagged by prompt version, with a before/after comparison page. Autonomy gates recompute from live approvals (`source = live`). |
+| **5. Learning loop** | **Save as context** and **promote to eval case** on any edited or rejected action; context entries are reviewed, scoped and expire. Eval runs are tagged by prompt version, with a before/after comparison page. Autonomy gates recompute from live approvals (`source = live`). **Taxonomy review:** rejections with reason "wrong type" are counted per type; a new type is added only when the buyer would do something different with it. |
 
 **Principle: learning lands in data and configuration, not model weights.** A buyer's correction becomes an eval case, a playbook change or a reference-data fix. Each one is auditable, reversible and visible to the customer. No fine-tuning in v1.
 

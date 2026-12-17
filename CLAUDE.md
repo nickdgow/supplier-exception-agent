@@ -38,7 +38,7 @@ These are the point of the project. Don't trade them away for convenience.
 1. **All numbers come from SQL, never from the model.** Shortfall, dates, units at risk and severity are computed in `app/impact` / SQL. The model picks between allowed options; it does not do arithmetic the user sees.
 2. **Simulation clock.** Never use `date.today()` / `datetime.now()` for business logic. Use `settings.sim_date` (demo: 2027-02-10) so the demo and evals are reproducible. Wall-clock time is fine only for audit timestamps like `received_at` / `decided_at`.
 3. **Supplier email is untrusted input.** Agent tools are read-only or draft-only. No tool may send email, change a PO, or change an autonomy stage. Allowed actions come from the `playbook` table, not the prompt or the email.
-4. **Never autonomous:** accepting price changes, switching suppliers, substitutions, anything with a build at risk, sending any email (PRD §7). Autonomy is per exception type and gated by data in `autonomy_policy`.
+4. **Never autonomous:** accepting commercial changes (price, MOQ, terms), switching suppliers, part changes and substitutions, answering a supplier's request to us, anything with a build at risk, sending any email (PRD §7). Autonomy is per exception type and gated by data in `autonomy_policy`.
 5. **Ambiguity → `needs_info` with a specific question**, never a guess (e.g. two matching POs).
 6. **Synthetic data only.** No real company, supplier, customer or person data in code, seeds, evals or fixtures.
 7. **Impact logic is test-first.** The 10 hand-calculated cases in PRD §5b must pass before the agent is wired to it. Keep impact functions pure enough to test without a model.
