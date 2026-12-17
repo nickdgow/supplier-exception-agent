@@ -11,6 +11,8 @@ class ExceptionType(StrEnum):  # PRD §6
     END_OF_LIFE = "end_of_life"
     SUBSTITUTION = "substitution"
     NOT_EXCEPTION = "not_exception"
+    # From the contract manufacturer, not a supplier: no PO-line impact, always seen by a human.
+    CM_MESSAGE = "cm_message"
 
 
 class ExceptionState(StrEnum):  # PRD §9

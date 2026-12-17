@@ -298,6 +298,11 @@ class SupplierException(Base):
         CheckConstraint(_in("severity", Severity), name="severity_valid"),
         CheckConstraint("confidence BETWEEN 0 AND 1", name="confidence_range"),
         CheckConstraint("supersedes_exception_id <> id", name="not_self_superseding"),
+        # PRD §6: impact is computed per supplier PO line, so a CM message never gets a severity.
+        CheckConstraint(
+            f"type <> '{ExceptionType.CM_MESSAGE.value}' OR severity IS NULL",
+            name="cm_message_has_no_severity",
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)

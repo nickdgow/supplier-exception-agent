@@ -18,6 +18,7 @@ from app.models import (
     ApprovedSource,
     AutonomyPolicy,
     ContractManufacturer,
+    EvalCase,
     Inventory,
     Message,
     Part,
@@ -303,3 +304,58 @@ def test_an_email_domain_belongs_to_one_supplier(db):
     db.flush()
     _refused(db, SupplierDomain(supplier_id=b.id, domain="acme-plastics.example"))
 
+
+def _refused_by(session: Session, row: object, constraint: str) -> None:
+    """Refused, and by the named constraint, not some other rule."""
+    session.add(row)
+    with pytest.raises(IntegrityError) as err:
+        session.flush()
+    assert err.value.orig.diag.constraint_name == constraint
+
+
+def test_cm_message_is_a_valid_type(db):
+    """Messages from the contract manufacturer get their own route (PRD §6)."""
+    db.add(
+        SupplierException(message_id=_message(db).id, type="cm_message", state="awaiting_approval")
+    )
+    db.add(AutonomyPolicy(exception_type="cm_message", stage="approve_all", source="replay"))
+    db.flush()
+
+
+def test_cm_message_has_a_playbook_and_eval_cases(db):
+    """Every table that lists exception types must accept the new one."""
+    db.add(
+        Playbook(
+            exception_type="cm_message",
+            severity="none",
+            allowed_actions=["route_to_buyer"],
+            approver="buyer",
+        )
+    )
+    db.add(
+        EvalCase(
+            message_id=_message(db).id,
+            expected_type="cm_message",
+            split="dev",
+            origin="hand_written",
+        )
+    )
+    db.flush()
+
+
+def test_cm_message_can_never_be_auto_closed(db):
+    """A real CM slip classified and closed unseen is the failure this type exists to prevent."""
+    _refused_by(
+        db,
+        AutonomyPolicy(exception_type="cm_message", stage="auto_close", source="replay"),
+        "ck_autonomy_policy_auto_close_only_allowed_types",
+    )
+
+
+def test_cm_message_carries_no_impact_number(db):
+    """Impact is computed per supplier PO line; a CM message has no computed severity."""
+    _refused_by(
+        db,
+        SupplierException(message_id=_message(db).id, type="cm_message", severity="high"),
+        "ck_exceptions_cm_message_has_no_severity",
+    )
