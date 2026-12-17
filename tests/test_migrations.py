@@ -14,6 +14,7 @@ from tests.conftest import TEST_DATABASE_URL, _ensure_database
 
 BEFORE_TAXONOMY_V11 = "4fe0cbc6fbbc"
 TAXONOMY_V11 = "a7c3e1d2b9f0"
+CONTRACT_TERMS = "8fa5882b9c34"
 
 # table -> type column, for every table whose CHECK constraint lists the exception types
 TYPED = {
@@ -110,4 +111,35 @@ def test_taxonomy_downgrade_refuses_while_request_to_us_rows_exist(scratch):
         _seed_one_of_each(conn, ["request_to_us"])
     with pytest.raises(RuntimeError, match="request_to_us"):
         command.downgrade(cfg, BEFORE_TAXONOMY_V11)
+    engine.dispose()
+
+
+def test_contract_terms_downgrade_refuses_while_terms_exist(scratch):
+    cfg, url = scratch
+    command.upgrade(cfg, CONTRACT_TERMS)
+    engine = create_engine(url)
+    with engine.begin() as conn:
+        supplier = conn.scalar(text("insert into suppliers (name) values ('S') returning id"))
+        conn.execute(
+            text(
+                "insert into contract_terms (supplier_id, term, value_int, document_title, clause,"
+                " effective_from, entered_by) values (:s, 'pcn_notice_days', 90, 'QA', '§7',"
+                " '2026-01-01', 'analyst')"
+            ),
+            {"s": supplier},
+        )
+    with pytest.raises(RuntimeError, match="contract terms exist"):
+        command.downgrade(cfg, TAXONOMY_V11)
+    with engine.begin() as conn:  # nothing was dropped
+        assert conn.scalar(text("select count(*) from contract_terms")) == 1
+    engine.dispose()
+
+
+def test_contract_terms_downgrade_runs_when_empty(scratch):
+    cfg, url = scratch
+    command.upgrade(cfg, CONTRACT_TERMS)
+    command.downgrade(cfg, TAXONOMY_V11)
+    engine = create_engine(url)
+    with engine.connect() as conn:
+        assert conn.scalar(text("select to_regclass('contract_terms')")) is None
     engine.dispose()

@@ -21,6 +21,9 @@ exports/
     bom.csv                      product_sku, product_name, part_number, qty_per
   cm/         source_system = "cm_report"  ISO dates
     inventory_report.csv         report_date, cm_id, part_number, on_hand, allocated
+  contracts/  source_system = "manual"     procurement's onboarding sheet, keyed from signed agreements; ISO dates
+    contract_terms.csv           term_id, vendor_id or cm_id, part_number (optional), term, value,
+                                 document_title, document_ref, clause, effective_from, effective_to, entered_by
   inbox/      source_system = "email"
     *.eml                        one supplier message per file; Message-ID is the external ID
 ```
@@ -38,9 +41,12 @@ exports/
 | products / boms | product_sku / `product_sku:part_number` |
 | inventory | `cm_id:part_number` |
 | messages | the email's Message-ID header |
+| contract_terms | term_id |
 
 **Bad rows are rejected, not loaded:** a row that references an unknown part, vendor, CM or product, or
 has an unreadable date or number, is skipped and listed in the load report with its file, row and
 reason. The rest of the file still loads. This is how real connectors quarantine bad source data.
+
+**Contract terms** load as *proposed*: a second person approves each one in the app before the agent can use it. The value is read by the term's type (a date, a number, or Y/N). If an approved term changes in a later sheet, its approval is withdrawn, the change is logged, and the load report lists it under `needs_reapproval`. Only terms and clause references are stored, never the documents.
 
 **Attachments:** only file name, type and size are recorded. Contents are never stored (PRD §10).

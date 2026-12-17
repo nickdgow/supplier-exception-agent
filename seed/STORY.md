@@ -51,6 +51,18 @@ pilot. That moment is the demo's learning loop.
 > **Your call:** do these ring true? Swap any for unwritten rules you've actually seen in hardware
 > supply chains. Yours will be more convincing in a demo than mine.
 
+## Contract terms (procurement's onboarding sheet)
+
+Terms keyed from signed agreements, each citing its clause (PRD §9 `contract_terms`). Fictional, like everything here.
+
+| # | Party | Term | Cited as | Status | Where it shows up |
+|---|---|---|---|---|---|
+| C1 | Cobalt | Price fixed until 2027-06-30; no surcharges | Cobalt supply agreement §4.2, §4.3 | Approved | **M5:** the 6% metals surcharge conflicts with the price lock. The agent cites the clause, which gives U5's "push back once" a contractual basis |
+| C2 | Meridian | 10 working days' notice before moving a build | Meridian statement of work §6 | Approved | **M15:** was the notice given? Pairs with U3 (Meridian runs late) |
+| C3 | Arrowpoint | 180 days' end-of-life notice | Arrowpoint distribution agreement §9 | Approved | **M4:** if the forwarded notice gives less, the buyer has leverage on the last-time buy |
+| C4 | Kestrel, 2210-M | Standard lead time 70 days | Kestrel supply agreement Sch. A | Approved | The ERP says 56 days: **flagged as a conflict**, not settled |
+| C5 | Strand, 8015-X | MOQ 1 reel (2,000 pcs) | Strand quote Q-118 | **Proposed** | Awaiting a second person's approval, so the agent must not use it |
+
 ## Planted messy data (PRD §9b) and where it lives
 
 | Checklist item | Where |
@@ -72,7 +84,7 @@ pilot. That moment is the demo's learning loop.
 | M2 | Kestrel | Delay ("tentative") | Looks Low; U1 makes it High. **The learning-loop demo** |
 | M3 | Volta | Delay, no PO number | Ambiguous PO (two open lines) → `needs_info`; U2 applies |
 | M4 | Arrowpoint (forwarding Lumen) | End-of-life | Forwarded notice; last-time-buy qty from the build schedule; U4 |
-| M5 | Cobalt | Commercial change ("surcharge") | 6% > 5% → ops lead; U5 shapes the action |
+| M5 | Cobalt | Commercial change ("surcharge") | 6% > 5% → ops lead; conflicts with the price lock (C1), cited by clause; U5 shapes the action |
 | M6 | Strand | Shipment discrepancy (short) | Reels vs. pieces |
 | M7a / M7b | Granite | Delay, then reversal | The later message supersedes the earlier one |
 | M8 | NFE Supply | Delay on two POs | Two exceptions from one message; sender under its other name |

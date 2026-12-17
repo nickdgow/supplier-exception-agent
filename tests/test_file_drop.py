@@ -8,12 +8,15 @@ import pytest
 from sqlalchemy import func, select
 
 from app.connectors.file_drop import load_exports
-from app.enums import Severity
+from app.contracts import approve_term, terms_in_force
+from app.enums import Severity, TermStatus
 from app.impact import Delivery
 from app.impact.load import get_build_impact
 from app.models import (
+    AuditLog,
     Build,
     ContractManufacturer,
+    ContractTerm,
     Inventory,
     Message,
     MessageAttachment,
@@ -215,3 +218,115 @@ def test_reloading_an_email_does_not_duplicate_its_attachments(db, tmp_path):
     load_exports(db, root, synced_at=SYNCED)
     load_exports(db, root, synced_at=SYNCED)
     assert db.scalar(select(func.count()).select_from(MessageAttachment)) == 1
+
+
+# --- Contract terms: procurement's onboarding sheet, not a system of record ------------------
+
+TERMS_HEADER = (
+    "term_id,vendor_id,cm_id,part_number,term,value,document_title,document_ref,clause,"
+    "effective_from,effective_to,entered_by\n"
+)
+TERMS = TERMS_HEADER + (
+    "T-001,V100,,,price_fixed_until,2027-06-30,Acme supply agreement,"
+    "clm://agreements/SA-0042,§4.2,2026-07-01,,procurement.analyst\n"
+    'T-002,V100,,4410-B,moq,"2,000",Acme supply agreement,,Sch. B,2026-07-01,,'
+    "procurement.analyst\n"
+    "T-003,V100,,,surcharges_allowed,N,Acme supply agreement,,§4.3,2026-07-01,,"
+    "procurement.analyst\n"
+    "T-004,,CM01,,schedule_change_notice_working_days,10,Meridian statement of work,,§6,"
+    "2026-09-01,2027-08-31,procurement.analyst\n"
+)
+
+
+def _load_terms(db, tmp_path, terms: str = TERMS):
+    return load_exports(
+        db, write_exports(tmp_path, {"contracts/contract_terms.csv": terms}), synced_at=SYNCED
+    )
+
+
+def _row(db, external_id: str) -> ContractTerm:
+    return db.scalars(select(ContractTerm).where(ContractTerm.external_id == external_id)).one()
+
+
+def test_contract_terms_load_as_proposed_manual_entries_with_typed_values(db, tmp_path):
+    report = _load_terms(db, tmp_path)
+
+    assert report.rejected == []
+    assert report.inserted["contract_terms"] == 4
+    price, moq, surcharges, notice = (_row(db, f"T-00{n}") for n in range(1, 5))
+    assert (price.source_system, price.status) == ("manual", TermStatus.PROPOSED)
+    assert price.value_date == date(2027, 6, 30)
+    assert (moq.value_int, moq.part_id is not None) == (2000, True)
+    assert surcharges.value_bool is False
+    assert (notice.value_int, notice.cm_id is not None, notice.effective_to) == (
+        10,
+        True,
+        date(2027, 8, 31),
+    )
+    assert (price.clause, price.document_ref) == ("§4.2", "clm://agreements/SA-0042")
+
+
+def test_loaded_terms_are_not_in_force_until_a_second_person_approves(db, tmp_path):
+    _load_terms(db, tmp_path)
+    supplier_id = _row(db, "T-001").supplier_id
+
+    assert terms_in_force(db, on=date(2027, 2, 10), supplier_id=supplier_id) == {}
+
+
+@pytest.mark.parametrize(
+    ("line", "reason"),
+    [
+        (
+            "T-009,V100,,,exclusivity,Y,SA,,§9,2026-07-01,,a\n",
+            "unknown contract term 'exclusivity'",
+        ),
+        ("T-009,V100,,,pcn_notice_days,ninety,QA,,§7,2026-07-01,,a\n", "unreadable number"),
+        ("T-009,V100,,,price_fixed_until,30/06/27,SA,,§4,2026-07-01,,a\n", "unreadable date"),
+        ("T-009,V999,,,pcn_notice_days,90,QA,,§7,2026-07-01,,a\n", "unknown vendor 'V999'"),
+        ("T-009,V100,CM01,,pcn_notice_days,90,QA,,§7,2026-07-01,,a\n", "one_party"),
+    ],
+)
+def test_a_bad_term_row_is_rejected_with_a_reason(db, tmp_path, line, reason):
+    report = _load_terms(db, tmp_path, TERMS_HEADER + line)
+
+    assert [(r.file, r.row) for r in report.rejected] == [("contracts/contract_terms.csv", 2)]
+    assert reason in report.rejected[0].reason
+
+
+def _approve_price_term(db, tmp_path) -> ContractTerm:
+    _load_terms(db, tmp_path)
+    price = _row(db, "T-001")
+    approve_term(db, price.id, approver="ops.lead", at=SYNCED)
+    return price
+
+
+def test_reloading_an_unchanged_term_keeps_its_approval(db, tmp_path):
+    price = _approve_price_term(db, tmp_path)
+
+    report = _load_terms(db, tmp_path)
+
+    assert price.status == TermStatus.APPROVED
+    assert report.needs_reapproval == []
+
+
+def test_a_term_changed_at_source_loses_its_approval_and_is_logged(db, tmp_path):
+    price = _approve_price_term(db, tmp_path)
+
+    report = _load_terms(db, tmp_path, TERMS.replace("2027-06-30", "2027-03-31"))
+
+    assert price.value_date == date(2027, 3, 31)
+    assert (price.status, price.approved_by, price.approved_at) == (TermStatus.PROPOSED, None, None)
+    assert report.needs_reapproval == ["T-001"]
+    log = db.scalars(
+        select(AuditLog).where(AuditLog.event == "contract_term_changed_at_source")
+    ).one()
+    assert (log.actor, log.payload) == ("connector", {"contract_term_id": price.id})
+
+
+def test_a_term_with_only_its_clause_changed_also_needs_reapproval(db, tmp_path):
+    # The citation is part of what the approver checked against the document.
+    price = _approve_price_term(db, tmp_path)
+
+    _load_terms(db, tmp_path, TERMS.replace("§4.2", "§4.2(b)"))
+
+    assert price.status == TermStatus.PROPOSED

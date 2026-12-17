@@ -25,6 +25,7 @@ New migration: `.venv/bin/alembic revision --autogenerate -m "..."`, then read t
 - `app/config.py`: settings from env / `.env` (see `.env.example`).
 - `app/impact/`: deterministic build-impact logic (PRD §5b). **No model calls here, ever.** `netting.py` is pure (tested with hand-calculated cases in `tests/test_impact.py`); `load.py` reads a part's position from Postgres. Decisions the PRD leaves open (working days, horizon bounds, buffer) are listed at the top of `netting.py`.
 - `app/models.py` + `app/enums.py`: PRD §9 schema. Product rules the DB can enforce are CHECK constraints (e.g. only `delay` / `not_exception` may be auto-closed); `tests/test_schema.py` proves each one.
+- `app/contracts.py`: contract terms in force (PRD §9 `contract_terms`): terms from signed agreements with the clause cited, never the document. Only approved terms reach the agent; approval takes a second person.
 - `app/agent/`: Claude tool-use agent and its tools (PRD §10).
 - `app/connectors/`: map source-system records into the canonical model. `file_drop.py` loads the exports in `seed/` (formats in `seed/README.md`); upsert by `(source_system, external_id)`, reject bad rows with a reason, never write back to a source.
 - `seed/`: synthetic company. `STORY.md` is the hand-written story core (the owner approves changes); everything else is generated around it with a fixed seed.

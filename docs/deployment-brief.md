@@ -60,10 +60,13 @@ The agent reads from systems of record and writes only to its own tables. v1 rep
 | Suppliers and approved sources | ERP vendor master, or a procurement suite (e.g. Coupa, Ariba) | Supplier, alternates, prices, lead times | Read | Confidential: pricing |
 | Parts and BOMs | PLM (engineering's system of record), synced to the ERP | Part number, single-source flag, buy responsibility, qty per product | Read | Confidential: product design |
 | Build schedule | ERP / planning, confirmed by the CM | Work order, product, CM, qty, start date, status | Read | Confidential: production plans |
+| Contract terms | **Signed agreements, not a system:** supply agreement or MSA, quality agreement, the CM's statement of work, PO terms. Larger customers keep them in a CLM (e.g. Ironclad, Icertis), smaller ones as PDFs in a shared drive | A few typed terms (price fixed until, surcharges allowed, PCN and end-of-life notice, standard lead time, MOQ, CM schedule-change notice), each with document, clause and effective dates. **Never the document** | Keyed in by procurement; a second person approves | Highly confidential: pricing, liability, exclusivity |
 | Consigned inventory | CM inventory report (often a daily or weekly file) | On hand, allocated, report date (`as_of`) | Read | Internal |
 | The agent's own tables | This deployment | Exceptions, proposed actions, decisions, audit log, agent runs, eval cases | Read/write | Confidential |
 
 **How sources connect:** each source gets a connector that maps its records into this product's own data model. Every copied row keeps the source system's ID and its sync time, so any record can be traced back ("which ERP PO is this?") and re-syncs don't create duplicates. Nothing is written back to a source system in v1. v1 replaces every connector with seeded synthetic data.
+
+**Decision: contract terms (2026-12-17).** Some facts the agent needs are in no system of record, only in signed documents. Procurement keys in the few terms the agent uses, citing the clause; a second person approves each one before it reaches the agent. We store the term and a reference to where the contract lives, never the contract, so the customer's legal team doesn't have to approve sending contracts anywhere. If an approved term changes at source, its approval is withdrawn and logged. Where the ERP also holds a value (standard lead time), a disagreement is shown to the buyer, not settled. The same mechanism holds a provisional value for a new supplier or part the ERP doesn't have yet. Where the customer has a CLM, a connector loads the same terms from it (v2).
 
 **Who buys what:** the agent handles **consigned** parts (we place the PO and ship to the CM). For **turnkey** parts the CM places its own POs, so supplier problems surface through the CM's shortage or clear-to-build report. That report is the first v2 source.
 
@@ -130,6 +133,8 @@ flowchart LR
 | PO lines returned by `find_po_lines` (part, qty, dates, unit price) | Yes, only the matches | To pick the right line and spot price changes |
 | Impact results (affected builds, shortfall dates, units at risk, severity) | Yes | To choose an action. The numbers come from SQL; the model doesn't compute them |
 | Alternate sources (supplier, lead time, price) | Yes, for one part | To judge whether an alternate is fast enough |
+| Contract terms in force (term, value, citation) | Yes, only for this message's supplier, part or CM | So the agent can say "this surcharge conflicts with §4.2 of the supply agreement" |
+| Contract documents | **No**, never stored or sent | Only the terms and clause references are kept; the contract stays in the customer's CLM or drive |
 | Playbook rows (allowed actions, approver) | Yes | To choose only among allowed actions |
 | The full PO book, inventory, BOMs or build schedule | **No** | Data minimization: tools return only what one decision needs |
 | Buyer identities, decisions, override history | **No** | Not needed to process a message |
@@ -155,6 +160,7 @@ These are the answers a customer's IT security questionnaire will ask for. Confi
 | Is customer data used to train models? | No. The provider's commercial API terms don't use customer content for training by default (confirm at build time) |
 | How long does the model provider keep it? | Per the provider's API retention terms; zero-data-retention arrangements can be requested where offered (confirm at build time) |
 | How long do we keep it? | Tiered by data type (below). Every window is a per-deployment setting, so a stricter customer can shorten it |
+| Do you store our contracts? | No. Only the few terms the agent uses, each with its clause cited and a link back to where the contract lives. Each term is approved by a second person before the agent can use it |
 | Encryption | TLS in transit; encryption at rest from the database host |
 | Who can access what? | Login with roles: buyer, ops lead, engineering, quality, admin. Approvals follow the playbook's approver role. SSO (OIDC/SAML) is the production integration point |
 | Can the agent take actions on its own? | Not in v1 (Stage 1). Stage 2 auto-close is limited to two low-risk types, is enforced by a database constraint, and has a two-level kill switch (§9) |

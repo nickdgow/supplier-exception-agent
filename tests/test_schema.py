@@ -18,6 +18,7 @@ from app.models import (
     ApprovedSource,
     AutonomyPolicy,
     ContractManufacturer,
+    ContractTerm,
     EvalCase,
     Inventory,
     Message,
@@ -394,3 +395,105 @@ def test_request_to_us_can_never_be_auto_closed(db):
         AutonomyPolicy(exception_type="request_to_us", stage="auto_close", source="replay"),
         "ck_autonomy_policy_auto_close_only_allowed_types",
     )
+
+
+# --- Contract terms (PRD §9): typed terms with the clause they come from, never the document --
+
+
+def _term(db: Session, **overrides: object) -> ContractTerm:
+    """A valid supplier term; each test breaks one thing."""
+    fields: dict[str, object] = {
+        "supplier_id": _supplier(db).id,
+        "term": "price_fixed_until",
+        "value_date": date(2027, 6, 30),
+        "document_title": "Cobalt supply agreement",
+        "document_ref": "clm://agreements/SA-0042",
+        "clause": "§4.2",
+        "effective_from": date(2026, 7, 1),
+        "entered_by": "procurement.analyst",
+    }
+    fields.update(overrides)
+    return ContractTerm(**fields)
+
+
+def test_a_cited_supplier_term_is_accepted(db):
+    db.add(_term(db))
+    db.flush()
+
+
+def test_unknown_contract_term_refused(db):
+    _refused_by(db, _term(db, term="exclusivity"), "ck_contract_terms_term_valid")
+
+
+def test_a_term_names_exactly_one_party(db):
+    both = _term(db, cm_id=_cm(db).id)
+    _refused_by(db, both, "ck_contract_terms_one_party")
+
+
+def test_a_term_with_no_party_is_refused(db):
+    _refused_by(db, _term(db, supplier_id=None), "ck_contract_terms_one_party")
+
+
+def test_a_part_scoped_term_belongs_to_a_supplier(db):
+    row = _term(
+        db,
+        supplier_id=None,
+        cm_id=_cm(db).id,
+        part_id=_part(db).id,
+        term="schedule_change_notice_working_days",
+        value_date=None,
+        value_int=10,
+    )
+    _refused_by(db, row, "ck_contract_terms_part_needs_supplier")
+
+
+def test_cm_terms_belong_to_the_cm(db):
+    row = _term(db, term="schedule_change_notice_working_days", value_date=None, value_int=10)
+    _refused_by(db, row, "ck_contract_terms_party_matches_term")
+
+
+def test_supplier_terms_cannot_be_given_to_the_cm(db):
+    row = _term(db, supplier_id=None, cm_id=_cm(db).id)
+    _refused_by(db, row, "ck_contract_terms_party_matches_term")
+
+
+@pytest.mark.parametrize(
+    ("term", "values"),
+    [
+        ("price_fixed_until", {"value_date": None, "value_int": 30}),  # a date term needs a date
+        ("pcn_notice_days", {"value_date": date(2027, 1, 1)}),  # a day count needs a number
+        ("pcn_notice_days", {"value_date": None, "value_int": -5}),  # and it can't be negative
+        ("surcharges_allowed", {"value_date": None, "value_int": 1}),  # a yes/no needs a boolean
+        ("price_fixed_until", {"value_bool": True}),  # exactly one value, not two
+    ],
+)
+def test_the_value_must_match_the_terms_type(db, term, values):
+    _refused_by(db, _term(db, term=term, **values), "ck_contract_terms_value_matches_term")
+
+
+def test_effective_to_cannot_precede_effective_from(db):
+    row = _term(db, effective_from=date(2027, 1, 1), effective_to=date(2026, 12, 31))
+    _refused_by(db, row, "ck_contract_terms_effective_range")
+
+
+def test_every_term_cites_a_clause(db):
+    _refused_by(db, _term(db, clause="  "), "ck_contract_terms_clause_present")
+
+
+def test_an_approved_term_records_who_approved_it_and_when(db):
+    _refused_by(db, _term(db, status="approved"), "ck_contract_terms_approval_recorded")
+
+
+def test_a_proposed_term_carries_no_approval(db):
+    row = _term(db, approved_by="ops.lead", approved_at=datetime(2027, 1, 5, tzinfo=UTC))
+    _refused_by(db, row, "ck_contract_terms_approval_recorded")
+
+
+def test_whoever_entered_a_term_cannot_approve_it(db):
+    row = _term(
+        db,
+        status="approved",
+        approved_by="procurement.analyst",
+        approved_at=datetime(2027, 1, 5, tzinfo=UTC),
+    )
+    _refused_by(db, row, "ck_contract_terms_two_person_rule")

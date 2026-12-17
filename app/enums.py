@@ -102,3 +102,32 @@ class EvalSplit(StrEnum):
 class EvalOrigin(StrEnum):
     HAND_WRITTEN = "hand_written"
     GENERATED = "generated"
+
+
+class TermKind(StrEnum):
+    """Contract terms the agent uses that the ERP doesn't hold (PRD §9, contract_terms).
+
+    Entered from the signed document (supply agreement, quality agreement, CM statement of work),
+    with the clause cited. Only the term is stored, never the document.
+    """
+
+    PRICE_FIXED_UNTIL = "price_fixed_until"  # date; supply agreement
+    SURCHARGES_ALLOWED = "surcharges_allowed"  # yes/no; supply agreement
+    PCN_NOTICE_DAYS = "pcn_notice_days"  # days' notice before a part change; quality agreement
+    EOL_NOTICE_DAYS = "eol_notice_days"  # days' notice before end-of-life; quality agreement
+    STANDARD_LEAD_TIME_DAYS = "standard_lead_time_days"  # the ERP may hold this too: compared
+    MOQ = "moq"
+    # The CM's statement of work: notice owed before moving a build.
+    SCHEDULE_CHANGE_NOTICE_WORKING_DAYS = "schedule_change_notice_working_days"
+
+
+DATE_TERMS = (TermKind.PRICE_FIXED_UNTIL,)
+BOOL_TERMS = (TermKind.SURCHARGES_ALLOWED,)
+INT_TERMS = tuple(k for k in TermKind if k not in DATE_TERMS + BOOL_TERMS)
+CM_TERMS = (TermKind.SCHEDULE_CHANGE_NOTICE_WORKING_DAYS,)  # all others are agreed with a supplier
+
+
+class TermStatus(StrEnum):
+    PROPOSED = "proposed"  # entered, not yet in force
+    APPROVED = "approved"  # a second person checked it against the document
+    RETIRED = "retired"

@@ -24,12 +24,14 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.enums import BuildStatus, BuyResponsibility
+from app.enums import BOOL_TERMS, DATE_TERMS, BuildStatus, BuyResponsibility, TermKind, TermStatus
 from app.models import (
     ApprovedSource,
+    AuditLog,
     BomLine,
     Build,
     ContractManufacturer,
+    ContractTerm,
     Inventory,
     Message,
     MessageAttachment,
@@ -42,6 +44,10 @@ from app.models import (
 )
 
 ERP, PLM, CM_REPORT, EMAIL = "erp", "plm", "cm_report", "email"
+# Procurement's onboarding sheet of contract terms, keyed from the signed documents. A CLM export
+# would load the same rows as "clm".
+MANUAL = "manual"
+_TERMS = {kind.value: kind for kind in TermKind}
 
 # The ERP's vocabulary, translated into ours.
 _BUY = {"consigned": BuyResponsibility.OEM, "turnkey": BuyResponsibility.CM}
@@ -67,6 +73,8 @@ class LoadReport:
     updated: Counter[str] = field(default_factory=Counter)
     rejected: list[Rejection] = field(default_factory=list)
     missing_files: list[str] = field(default_factory=list)
+    # Approved contract terms that changed at source and went back to proposed.
+    needs_reapproval: list[str] = field(default_factory=list)
 
 
 class RowError(ValueError):
@@ -84,6 +92,7 @@ def load_exports(session: Session, root: Path, *, synced_at: datetime) -> LoadRe
     loader.each_row("erp/po_lines.csv", loader.po_line)
     loader.each_row("erp/build_schedule.csv", loader.build)
     loader.each_row("cm/inventory_report.csv", loader.inventory)
+    loader.each_row("contracts/contract_terms.csv", loader.contract_term)
     loader.each_email("inbox")
     return loader.report
 
@@ -325,6 +334,64 @@ class _Loader:
             allocated=_int(row["allocated"]),
             as_of=_iso_date(row["report_date"]),
         )
+
+    def contract_term(self, row: dict[str, str]) -> None:
+        """A term keyed from a signed agreement. Loads as proposed: approval happens in the app.
+
+        If an approved term changes at source (value, dates, scope or citation), its approval is
+        withdrawn and logged: what the approver checked is no longer what is stored.
+        """
+        term_id = row["term_id"].strip()
+        kind = _lookup(_TERMS, row["term"], "contract term")
+        vendor, cm, pn = row["vendor_id"].strip(), row["cm_id"].strip(), row["part_number"].strip()
+        raw = row["value"]
+        if kind in DATE_TERMS:
+            values = {"value_date": _iso_date(raw), "value_int": None, "value_bool": None}
+        elif kind in BOOL_TERMS:
+            values = {"value_date": None, "value_int": None, "value_bool": _yes_no(raw)}
+        else:
+            values = {"value_date": None, "value_int": _int(raw), "value_bool": None}
+        effective_to = row["effective_to"].strip()
+        fields = dict(
+            supplier_id=self.ref(Supplier, ERP, vendor, "vendor") if vendor else None,
+            cm_id=self.ref(ContractManufacturer, ERP, cm, "contract manufacturer") if cm else None,
+            part_id=self.ref(Part, ERP, pn, "part") if pn else None,
+            term=kind.value,
+            **values,
+            document_title=row["document_title"].strip(),
+            document_ref=row["document_ref"].strip() or None,
+            clause=row["clause"].strip(),
+            effective_from=_iso_date(row["effective_from"]),
+            effective_to=_iso_date(effective_to) if effective_to else None,
+            entered_by=row["entered_by"].strip(),
+        )
+        existing = self.session.scalars(
+            select(ContractTerm).where(
+                ContractTerm.source_system == MANUAL, ContractTerm.external_id == term_id
+            )
+        ).one_or_none()
+        changed = (
+            existing is not None
+            and existing.status == TermStatus.APPROVED
+            and any(getattr(existing, name) != value for name, value in fields.items())
+        )
+        if changed:  # withdraw approval first, so the row never holds an approved new value
+            existing.status, existing.approved_by, existing.approved_at = (
+                TermStatus.PROPOSED,
+                None,
+                None,
+            )
+        term = self.upsert(ContractTerm, MANUAL, term_id, **fields)
+        if changed:
+            self.session.add(
+                AuditLog(
+                    actor="connector",
+                    event="contract_term_changed_at_source",
+                    payload={"contract_term_id": term.id},
+                )
+            )
+            self.session.flush()
+            self.report.needs_reapproval.append(term_id)
 
     def each_email(self, rel: str) -> None:
         folder = self.root / rel

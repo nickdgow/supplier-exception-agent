@@ -32,6 +32,10 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db import Base
 from app.enums import (
     AUTO_CLOSABLE_TYPES,
+    BOOL_TERMS,
+    CM_TERMS,
+    DATE_TERMS,
+    INT_TERMS,
     Approver,
     AutonomyStage,
     BuildStatus,
@@ -44,6 +48,8 @@ from app.enums import (
     PolicySource,
     ReasonCode,
     Severity,
+    TermKind,
+    TermStatus,
 )
 
 __all__ = [
@@ -51,6 +57,7 @@ __all__ = [
     "Supplier",
     "SupplierDomain",
     "ContractManufacturer",
+    "ContractTerm",
     "Part",
     "ApprovedSource",
     "PurchaseOrder",
@@ -126,6 +133,71 @@ class ContractManufacturer(SourceMixin, Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(200), unique=True)
     region: Mapped[str | None] = mapped_column(String(50))
+
+
+def _value_matches_term() -> str:
+    """Exactly one value column is set, and it is the one the term's type uses."""
+    columns = {"value_date": DATE_TERMS, "value_int": INT_TERMS, "value_bool": BOOL_TERMS}
+    cases = []
+    for column, terms in columns.items():
+        unset = " AND ".join(f"{other} IS NULL" for other in columns if other != column)
+        cases.append(f"({_in('term', terms)} AND {column} IS NOT NULL AND {unset})")
+    return f"({' OR '.join(cases)}) AND (value_int IS NULL OR value_int >= 0)"
+
+
+class ContractTerm(SourceMixin, Base):
+    """A term of a signed agreement that the ERP doesn't hold, with the clause it comes from.
+
+    Stores the term and a reference to where the document lives (the customer's CLM or drive),
+    never the document itself: contracts stay in the customer's systems, owned by their legal team.
+    Entered by hand today (source_system "manual"); a CLM connector would load the same rows.
+    A term reaches the agent only once a second person has approved it (app/contracts.py).
+    """
+
+    __tablename__ = "contract_terms"
+    __table_args__ = (
+        CheckConstraint(_in("term", TermKind), name="term_valid"),
+        CheckConstraint(_in("status", TermStatus), name="status_valid"),
+        # A term is agreed with one party: a supplier, or the contract manufacturer.
+        CheckConstraint("(supplier_id IS NULL) <> (cm_id IS NULL)", name="one_party"),
+        CheckConstraint("part_id IS NULL OR supplier_id IS NOT NULL", name="part_needs_supplier"),
+        CheckConstraint(
+            f"({_in('term', CM_TERMS)}) = (cm_id IS NOT NULL)", name="party_matches_term"
+        ),
+        CheckConstraint(_value_matches_term(), name="value_matches_term"),
+        CheckConstraint(
+            "effective_to IS NULL OR effective_to >= effective_from", name="effective_range"
+        ),
+        CheckConstraint("btrim(clause) <> ''", name="clause_present"),
+        CheckConstraint(
+            # Approver and time come together; approved needs them, proposed has neither.
+            "(approved_by IS NULL) = (approved_at IS NULL)"
+            " AND (status <> 'approved' OR approved_by IS NOT NULL)"
+            " AND (status <> 'proposed' OR approved_by IS NULL)",
+            name="approval_recorded",
+        ),
+        CheckConstraint("approved_by IS NULL OR approved_by <> entered_by", name="two_person_rule"),
+        _source_unique(),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    supplier_id: Mapped[int | None] = mapped_column(ForeignKey("suppliers.id"), index=True)
+    cm_id: Mapped[int | None] = mapped_column(ForeignKey("contract_manufacturers.id"), index=True)
+    part_id: Mapped[int | None] = mapped_column(ForeignKey("parts.id"), index=True)
+    term: Mapped[str] = mapped_column(String(50))
+    value_date: Mapped[date | None] = mapped_column(Date)
+    value_int: Mapped[int | None]
+    value_bool: Mapped[bool | None]
+    document_title: Mapped[str] = mapped_column(String(200))
+    document_ref: Mapped[str | None] = mapped_column(String(500))  # where it lives, not its content
+    clause: Mapped[str] = mapped_column(String(50))
+    effective_from: Mapped[date] = mapped_column(Date)
+    effective_to: Mapped[date | None] = mapped_column(Date)  # inclusive; NULL = open-ended
+    status: Mapped[str] = mapped_column(String(10), server_default=TermStatus.PROPOSED.value)
+    entered_by: Mapped[str] = mapped_column(String(50))
+    approved_by: Mapped[str | None] = mapped_column(String(50))
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _created_at()
 
 
 class Part(SourceMixin, Base):
