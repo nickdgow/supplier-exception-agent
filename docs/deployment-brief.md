@@ -38,6 +38,55 @@ Supplier email → agent extracts facts, matches the PO line, calculates build i
 
 **What the agent never does:** send email, change a PO, accept a commercial change, switch suppliers, approve a part change or substitution, answer a supplier's request on our behalf, auto-close anything with a build at risk or any message from the CM, or change its own autonomy stage (PRD §7, §10). **It also never writes its own memory:** what it knows about past exceptions comes from a read-only history tool over structured records, and anything learned from overrides is approved by a person before the agent can read it.
 
+### How the agent works (decided 2026-12-18)
+
+A chain of steps with a check in code after each. The model reads the email, matches it to a PO line only when code can't, and picks among the actions the playbook allows. Code owns every number, permission and limit. Green is code, purple is a model call, yellow is a check in code; every step writes to the run's trace (PRD §10).
+
+```mermaid
+flowchart TD
+    email(["Supplier or CM email"]) --> prep
+
+    prep["0. Prepare (code)<br/>remove contact details<br/>identify supplier from sender domain<br/>record attachments, never send them"]
+    prep --> read
+
+    read["1. Read (model)<br/>exception type + facts,<br/>each quoting the email text it came from"]
+    read --> g1{"Check: valid output?<br/>every quote found in the email?"}
+    g1 -->|no| flagged
+    g1 -->|yes| route{"Route by type"}
+
+    route -->|"has a PO line"| match
+    route -->|"CM message, request to us"| compute
+    route -->|"not an exception"| policy
+
+    match["2. Match PO line<br/>code first; model looks up<br/>only if 0 or 2+ candidates (few steps)"]
+    match --> g2{"Check: exactly one<br/>line per item?"}
+    g2 -->|no| needsinfo["needs_info:<br/>a specific question"]
+    g2 -->|yes| compute
+
+    compute["3. Impact + lookups (code + SQL)<br/>build impact, severity,<br/>allowed actions, contract terms,<br/>approved context, history"]
+    compute --> decide
+
+    decide["4. Decide + draft (model)<br/>choose one allowed action<br/>draft the reply"]
+    decide --> g3{"Check: action allowed?<br/>no number outside SQL or the email?"}
+    g3 -->|no| flagged
+    g3 -->|yes| policy
+
+    policy{"Autonomy policy + kill switch<br/>(data, not the model)"}
+    policy -->|"auto-close earned<br/>(delay, not an exception only)"| closed(["Auto-closed, logged"])
+    policy -->|otherwise| queue
+
+    needsinfo --> queue
+    flagged["Flagged for a person"] --> queue
+    queue(["Buyer review queue:<br/>approve, edit, reject with reason"])
+
+    classDef code fill:#e7f5e9,stroke:#2e7d32
+    classDef model fill:#efe7fb,stroke:#6a3fb5
+    classDef check fill:#fff6d6,stroke:#b58a00
+    class prep,compute code
+    class read,decide,match model
+    class g1,g2,g3,route,policy check
+```
+
 ## 3. Success metrics
 
 | Metric | Target | Baseline |
@@ -101,8 +150,8 @@ flowchart LR
     subgraph deploy["Customer deployment (single-tenant)"]
         intake["Intake<br/>(v1: paste box + seeded inbox)"]
         db[("Postgres<br/>synced source data, exceptions,<br/>decisions, audit log, agent runs")]
-        agent["Agent loop<br/>(provider interface)"]
-        tools["Read-only tools<br/>find_po_lines · get_build_impact (SQL)<br/>get_alternate_sources · get_playbook<br/>draft_reply"]
+        agent["Agent: chain of steps,<br/>checks in code<br/>(worker + job queue,<br/>provider interface)"]
+        tools["Read-only lookups<br/>model, match step only: find_po_lines · find_parts<br/>code: build impact (SQL) · playbook · alternate sources<br/>contract terms · approved context · history"]
         ui["Web app: queue, review,<br/>dashboard, autonomy, ops health"]
     end
 
@@ -135,10 +184,13 @@ flowchart LR
 | Alternate sources (supplier, lead time, price) | Yes, for one part | To judge whether an alternate is fast enough |
 | Contract terms in force (term, value, citation) | Yes, only for this message's supplier, part or CM | So the agent can say "this surcharge conflicts with §4.2 of the supply agreement" |
 | Contract documents | **No**, never stored or sent | Only the terms and clause references are kept; the contract stays in the customer's CLM or drive |
-| Playbook rows (allowed actions, approver) | Yes | To choose only among allowed actions |
+| Playbook rows (allowed actions, approver) | Yes | To choose only among allowed actions. Actions the playbook doesn't allow are never shown to the model |
+| Approved context entries (statement, scope, expiry) | Yes, only for this message's supplier, part or CM | Knowledge that lives in no system, e.g. "this CM's build dates run 2–3 weeks late" |
+| Earlier exceptions on the same PO lines or thread | Yes, as **structured records only** (type, state, dates, quantities, decisions); never earlier email text | So a follow-up updates an open exception instead of duplicating it |
 | The full PO book, inventory, BOMs or build schedule | **No** | Data minimization: tools return only what one decision needs |
 | Buyer identities, decisions, override history | **No** | Not needed to process a message |
 | Attachments (PDFs, drawings, specs) | **No**, never in v1 | Drawings and specs are where export-controlled data lives; only file name, type and size are stored |
+| **Evals only:** draft replies from the synthetic eval set | Yes, to a **different model family (Google)** acting as the checklist judge | So Claude isn't grading Claude's writing. Only fictional eval data; never customer messages |
 
 **Decision: personal data in messages (2026-12-16).** Contact details are removed before the model call. This is a per-deployment setting, **on by default**.
 

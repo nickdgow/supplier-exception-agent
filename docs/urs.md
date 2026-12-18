@@ -36,7 +36,7 @@ doesn't produce the same words twice, so:
 
 | ID | The user needs | Acceptance criteria | Evidence | Status |
 |---|---|---|---|---|
-| **URS-01** | The buyer sees each supplier or CM message classified into one of the nine types (PRD §6), with the facts it states (PO, line, part, new date, quantity, price) and a confidence for each | Test split: type accuracy ≥ 90% pooled; extracted facts match the answer key; per-type accuracy reported only where n ≥ 20 | Eval run on the locked test split | Planned |
+| **URS-01** | The buyer sees each supplier or CM message classified into one of the nine types (PRD §6), with the facts it states (PO, line, part, new date, quantity, price), each shown with the email text it came from | Test split: type accuracy ≥ 90% pooled; extracted facts match the answer key; every quoted source text is found in the email (checked in code; no model-reported confidence scores); per-type accuracy reported only where n ≥ 20 | Eval run on the locked test split | Planned |
 | **URS-02** | Each exception is matched to the right PO line, and an ambiguous match becomes a specific question, never a guess | Test split: 0 wrong-PO matches; every ambiguous case (e.g. M3) goes to `needs_info` naming the candidate POs | Eval hard cases | Planned |
 
 ## B. Build impact
@@ -51,7 +51,7 @@ doesn't produce the same words twice, so:
 
 | ID | The user needs | Acceptance criteria | Evidence | Status |
 |---|---|---|---|---|
-| **URS-06** | The agent proposes an action and a draft reply, chosen only from what the playbook allows for that type and severity | No proposal outside the playbook in any eval run; commercial changes over 5% or $2K route to the ops lead; quality holds to quality; part changes to engineering | Agent tool tests; eval run | Planned |
+| **URS-06** | The agent proposes an action and a draft reply, chosen only from what the playbook allows for that type and severity | No proposal outside the playbook in any eval run; commercial changes over 5% or $2K route to the ops lead; quality holds to quality; part changes to engineering; no draft contains a number that isn't from SQL or quoted from the email; drafts pass the yes/no checklist (PRD §11), judged by a model calibrated against the owner | Agent tool tests; eval run; judge calibration report | Planned |
 | **URS-07** | The buyer approves, edits or rejects every proposal; edits and rejections carry a reason code; nothing is sent to a supplier by the system | Reject or edit can't be saved without a reason code; no code path or tool can send email | Route tests; a test that the agent's tool list has no send or write tool | Planned |
 
 ## D. Safety and control
@@ -70,7 +70,7 @@ doesn't produce the same words twice, so:
 
 | ID | The user needs | Acceptance criteria | Evidence | Status |
 |---|---|---|---|---|
-| **URS-14** | The ops lead and a security reviewer can see what the agent did, when, why, and at what cost, for years, without the audit trail holding email content | Every run records model requested and served, prompt version, tokens, cost, latency and the IDs it retrieved; every decision records actor, time and reason; the audit log has no column that can hold message content | Schema tests; agent-run tests | Partly built |
+| **URS-14** | The ops lead and a security reviewer can see what the agent did, when, why, and at what cost, for years, without the audit trail holding email content | Every run records model requested and served, prompt version, tokens, cost, latency, the IDs it retrieved and a step-by-step trace (inputs, output and check result per step; purged with traces); every decision records actor, time and reason; the audit log has no column that can hold message content | Schema tests; agent-run tests | Partly built |
 | **URS-19** | Each role can do only its own job, and approvals reach the right person | Roles buyer, ops lead, engineering, quality, admin; each route checks the role; the playbook's approver decides who can approve | Permission tests | Planned |
 | **URS-20** | Data is kept only as long as the customer's policy says | Defaults: message bodies and drafts 12 months, traces 90 days, audit 7 years; per-deployment settings; a purge job deletes what's expired and logs that it ran | Purge-job tests | Planned |
 | **URS-23** | Data from source systems loads safely and traceably, and nothing is written back to them | Rows upsert by source system and ID; bad rows are rejected with a reason; a reload changes nothing; no code writes to a source | `tests/test_file_drop.py`, `tests/test_seed.py`, `make verify` | **Built** |
