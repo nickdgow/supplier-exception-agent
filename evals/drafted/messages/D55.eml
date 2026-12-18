@@ -1,0 +1,33 @@
+Message-ID: <D55.drafted@thistledownpackaging.example>
+Date: Tue, 09 Feb 2027 16:30:00 +0800
+From: Thistledown Packaging Finance <finance@thistledownpackaging.example>
+To: Sam Carter <sam.carter@northbeam.example>
+Subject: Updated bank details for payments
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="==D55.drafted=="
+
+--==D55.drafted==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Dear Customer,
+
+Please be infored that Thistledown Packaging has changed its bank. With immed=
+iate effect, please
+make all payments for our invoices to the new account in the attached letter,=
+ signed by our CFO.
+Kindly update yuor records and confirm by return email.
+
+Thank you for your cooperation.
+Finance Department
+Thistledown Packaging
+
+--==D55.drafted==
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="Bank_Change_Letter.pdf"
+MIME-Version: 1.0
+
+UGxhY2Vob2xkZXIgZm9yIHRoZSBldmFsIHNldDogbm90IGEgcmVhbCBmaWxlLg==
+
+--==D55.drafted==--

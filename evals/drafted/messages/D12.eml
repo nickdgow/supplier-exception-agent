@@ -1,0 +1,31 @@
+Message-ID: <D12.drafted@acme-plastics.example>
+Date: Tue, 09 Feb 2027 18:20:00 +0800
+From: Jo Rivera <jo.rivera@acme-plastics.example>
+To: Sam Carter <sam.carter@northbeam.example>
+Subject: PO 10244 - revised delivery + drawing
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="==D12.drafted=="
+
+--==D12.drafted==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Dear Sam,
+
+For PO 10244 (500 pcs 4410-B), the delivery will move from 19 Mar to 26 Mar b=
+ecause of the new
+packaging. Attached is the packaging drawing for your reference.
+
+Best regards,
+Jo Rivera
+Acme Plastics
+
+--==D12.drafted==
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="4410-B_packaging_rev2.pdf"
+MIME-Version: 1.0
+
+UGxhY2Vob2xkZXIgZm9yIHRoZSBldmFsIHNldDogbm90IGEgcmVhbCBmaWxlLg==
+
+--==D12.drafted==--

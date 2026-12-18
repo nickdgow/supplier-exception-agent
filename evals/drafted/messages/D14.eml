@@ -1,0 +1,31 @@
+Message-ID: <D14.drafted@cobaltcircuits.example>
+Date: Wed, 10 Feb 2027 08:00:00 +0800
+From: Cobalt Circuits Accounts Receivable <ar@cobaltcircuits.example>
+To: Sam Carter <sam.carter@northbeam.example>
+Subject: Invoice INV-56012 for PO 10288
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="==D14.drafted=="
+
+--==D14.drafted==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Dear Customer,
+
+Please find attached invoice INV-56012 for PO 10288: 150 pcs 6600-C at USD 84=
+.00,
+total USD 12,600.00. Payment terms Net 60.
+
+Thank you for your business.
+
+Cobalt Circuits Co., Ltd. - Accounts Receivable
+
+--==D14.drafted==
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="INV-56012.pdf"
+MIME-Version: 1.0
+
+UGxhY2Vob2xkZXIgZm9yIHRoZSBldmFsIHNldDogbm90IGEgcmVhbCBmaWxlLg==
+
+--==D14.drafted==--

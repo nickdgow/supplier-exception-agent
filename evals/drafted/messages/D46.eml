@@ -1,0 +1,34 @@
+Message-ID: <D46.drafted@fenwricksensors.example>
+Date: Wed, 10 Feb 2027 10:10:00 -0600
+From: Alicia Mendez <amendez@fenwricksensors.example>
+To: Sam Carter <sam.carter@northbeam.example>
+Subject: 8680-G short - alternate?
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="==D46.drafted=="
+
+--==D46.drafted==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Hi Sam,
+
+We're short on the 8680-G gear motor for PO 10434 line 2. Two options:
+
+1. We ship 8680-H on 2/17 as planned. Same footprint and mounting, 15% more t=
+orque, slightly
+   higher current draw.
+2. We ship 8680-G when stock arrives, around 3/24.
+
+Let me konw which way you want to go. Datasheet for the 8680-H attached.
+
+Alicia
+
+--==D46.drafted==
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="8680-H_datasheet.pdf"
+MIME-Version: 1.0
+
+UGxhY2Vob2xkZXIgZm9yIHRoZSBldmFsIHNldDogbm90IGEgcmVhbCBmaWxlLg==
+
+--==D46.drafted==--

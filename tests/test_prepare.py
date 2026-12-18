@@ -24,9 +24,24 @@ from app.models import (
 )
 
 DRAFTS = sorted(Path("evals/owner_set/drafts").glob("S*.eml"))
-# Display names in the owner set that are teams, not people, reviewed by eye. They are not
+DRAFTED = sorted(Path("evals/drafted/messages").glob("D*.eml"))
+# Display names that are teams or companies, not people, reviewed by eye. They are not
 # personal data, and redacting them word by word would remove facts ("US customs").
-NOT_PEOPLE = {"Operations Desk", "US Port Entry Clearance"}
+NOT_PEOPLE = {
+    "Operations Desk",
+    "US Port Entry Clearance",
+    "Lumen Optics Product Management",
+    "Strand Interconnect Order Desk",
+    "Cobalt Circuits Accounts Receivable",
+    "Sablepoint Optics Customer Service",
+    "Kestrel Motion Quality Assurance",
+    "Calderwick Plastics Credit Department",
+    "Tessaro Cable Works Product Management",
+    "Volta Cells Sales",
+    "Tessaro Cable Works Orders",
+    "Halbrook Finch Supplier Portal",
+    "Fenwrick Sensors Customer Service",
+}
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 
 
@@ -155,8 +170,8 @@ def _parse(path: Path):
     return msg, body
 
 
-@pytest.mark.parametrize("path", DRAFTS, ids=lambda p: p.stem)
-def test_no_contact_detail_survives_in_the_owner_set(path):
+@pytest.mark.parametrize("path", DRAFTS + DRAFTED, ids=lambda p: p.stem)
+def test_no_contact_detail_survives_in_the_eval_emails(path):
     msg, body = _parse(path)
     sender_name = parseaddr(msg["From"])[0]
     names = {sender_name, *names_in_headers(body)}
@@ -177,8 +192,8 @@ FACT = re.compile(
 )
 
 
-@pytest.mark.parametrize("path", DRAFTS, ids=lambda p: p.stem)
-def test_every_order_number_date_and_waybill_survives_in_the_owner_set(path):
+@pytest.mark.parametrize("path", DRAFTS + DRAFTED, ids=lambda p: p.stem)
+def test_every_order_number_date_and_waybill_survives_in_the_eval_emails(path):
     msg, body = _parse(path)
     names = {parseaddr(msg["From"])[0], *names_in_headers(body)}
     before = [
@@ -190,8 +205,9 @@ def test_every_order_number_date_and_waybill_survives_in_the_owner_set(path):
     )
 
 
-def test_the_owner_set_is_present():
+def test_the_eval_emails_are_present():
     assert len(DRAFTS) == 20
+    assert len(DRAFTED) == 60
 
 
 # --- supplier from the sender's domain: DB ----------------------------------------------

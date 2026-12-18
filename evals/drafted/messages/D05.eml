@@ -1,0 +1,36 @@
+Message-ID: <D05.drafted@cobaltcircuits.example>
+Date: Wed, 10 Feb 2027 09:10:00 +0800
+From: Vincent Lo <vincent.lo@cobaltcircuits.example>
+To: Sam Carter <sam.carter@northbeam.example>
+Subject: Notice of metals surcharge
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="==D05.drafted=="
+
+--==D05.drafted==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Dear Customer,
+
+Due to the sharp rise in copper and gold prices, Cobalt Circuits will apply a=
+ metals surcharge
+of 6% to the main controller PCBA 6600-C for all shipments from 1 March 2027,=
+ including open
+orders (your PO 10288). The surcharge will be shown as a separate line on the=
+ invoice.
+
+Please sign and return the attached acknowledgement by 20 Feb.
+
+Regards,
+Vincent lo
+Acount Manager, Cobalt Circuits
+
+--==D05.drafted==
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="Surcharge_Acknowledgement.pdf"
+MIME-Version: 1.0
+
+UGxhY2Vob2xkZXIgZm9yIHRoZSBldmFsIHNldDogbm90IGEgcmVhbCBmaWxlLg==
+
+--==D05.drafted==--

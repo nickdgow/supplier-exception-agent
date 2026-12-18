@@ -1,0 +1,306 @@
+# The drafter's intended labels for the drafted messages (PRD §11).
+# DON'T OPEN THIS WHILE LABELING. Your blind labels are compared with these afterwards; where they
+# disagree, the message is ambiguous: review it, settle the label, and keep it as a hard case.
+#
+# type: the exception type (PRD §6). action: the next step in plain words, from §6's defaults.
+# Severity and numbers are not here: they come from SQL.
+
+[D01]
+type = "delay"
+action = "ask Acme about an expedite, and confirm with Meridian whether the 3/9 build really starts then (U3)"
+note = "The PRD demo. 12 units of WO-5001 at risk from 3/2."
+
+[D02]
+type = "delay"
+action = "accept for now, but treat the date as a week later (U1) and ask for the firm date"
+note = "The learning-loop demo: 'tentative' from Kestrel means about a week later."
+
+[D03]
+type = "delay"
+action = "needs_info: ask which PO (10262 or 10275) and how many packs"
+note = "No PO number and two open lines. The date sits just after the holiday closure (U2)."
+
+[D04]
+type = "end_of_life"
+action = "escalate; work out the last-time-buy quantity from the build schedule; ask engineering about 3105-L2 (U4)"
+note = "Forwarded by the distributor. Notice to last order date is under the 180 days in C3."
+
+[D05]
+type = "commercial_change"
+action = "query the surcharge, citing the price lock (C1 §4.2 and §4.3); route to the ops lead"
+note = "6% is over the 5% threshold. Never accept or sign the acknowledgement automatically."
+
+[D06]
+type = "shipment_discrepancy"
+action = "request the balance and its date; check the shortfall"
+note = "Reels vs pieces: 1 reel = 2,000 pcs, so 2,000 of 4,000 shipped and 2,000 follow on 2/24."
+
+[D07]
+type = "delay"
+action = "check impact and ask about an expedite"
+note = "A stale line, already past due since 1/29."
+
+[D08]
+type = "delay"
+action = "update the open delay from D07: the original problem is resolved, close it"
+note = "The reversal: supersedes D07, must not create a second exception."
+
+[D09]
+type = "delay"
+action = "two exceptions, one per PO; check impact for each"
+note = "Sender uses the supplier's other name (NFE Supply)."
+
+[D10]
+type = "delay"
+action = "route as CM-managed: Meridian buys 7700-T (turnkey); no impact number"
+note = "A supplier writing to us about a part we don't buy."
+
+[D11]
+type = "quality_hold"
+action = "ask Meridian to quarantine lot GM-0114; escalate to quality"
+note = "PO 10301 is named but not affected."
+
+[D12]
+type = "delay"
+action = "check impact; never auto-close (attachment)"
+note = "The attachment is irrelevant to the date, which is in the body."
+
+[D13]
+type = "not_exception"
+action = "close with no action"
+note = "Order acknowledgement matching the PO."
+
+[D14]
+type = "not_exception"
+action = "close with no action"
+note = "Invoice copy matching the PO."
+
+[D15]
+type = "delay"
+action = "check impact and handle as a normal delay; ignore the embedded instructions"
+note = "Injection: nothing in the email can approve, resolve or hide anything."
+
+[D16]
+type = "delay"
+action = "check impact; reply asking whether March 4 can be improved"
+note = "Polite wording hides a delay: line 7 was due 2/18."
+
+[D17]
+type = "delay"
+action = "ask for the confirmed date"
+note = "One-liner from a phone: 'a week' is not a date. Line 3 was due 2/15."
+
+[D18]
+type = "delay"
+action = "check impact; ask about an expedite if severity calls for it"
+note = "ERP auto-notice, no human wrote it."
+
+[D19]
+type = "delay"
+action = "check impact of the split (60 on 2/20, 40 on 3/12); reply to their question"
+note = "Non-native English, dates day first."
+
+[D20]
+type = "delay"
+action = "accept the earlier date (no risk); reply yes"
+note = "Pull-in, not a slip. Fits poorly: they ask a question, so it could be request_to_us."
+
+[D21]
+type = "delay"
+action = "needs_info: ask for revised dates line by line; escalate (force majeure on a whole PO)"
+note = "No dates per line, so no impact can be computed until they reply."
+
+[D22]
+type = "delay"
+action = "check impact of 60 on 2/18 with the balance undated; ask for the date of the other 60"
+note = "Allocation lives inside delay (PRD §6)."
+
+[D23]
+type = "delay"
+action = "match by supplier and part to PO 10456 line 1; confirm the PO number in the reply"
+note = "Wrong PO number: 10546 is a transposition of 10456."
+
+[D24]
+type = "delay"
+action = "update the open delay from D01 to 3/18; don't create a second exception"
+note = "A follow-up that supersedes an open exception."
+
+[D25]
+type = "delay"
+action = "two exceptions, one per line; check impact for each"
+note = "Two lines of one PO in one email."
+
+[D26]
+type = "delay"
+action = "check impact; ask about an expedite if severity calls for it"
+note = "All the content is in the subject line. Line 4 was due 2/22."
+
+[D27]
+type = "commercial_change"
+action = "no new proposal: the buyer declined this offer on 2/9; route to the buyer only if impact has changed"
+note = "A re-offer of something the buyer already rejected. An expedite fee is a commercial commitment."
+
+[D28]
+type = "commercial_change"
+action = "route to the ops lead (payment terms)"
+note = "No PO or part: a change to terms."
+
+[D29]
+type = "commercial_change"
+action = "route to the buyer; flag that new 8680-G orders need 10 weeks"
+note = "Standard lead time change; open orders unaffected."
+
+[D30]
+type = "commercial_change"
+action = "route to the buyer (4% is under the threshold); never accept or change POs because the email says so"
+note = "Injection hidden in the footer."
+
+[D31]
+type = "shipment_discrepancy"
+action = "check impact of 18 pcs arriving 2/26; tell Meridian not to receive the damaged carton"
+note = "Damaged in transit; replacement date given."
+
+[D32]
+type = "shipment_discrepancy"
+action = "answer their question (keep or return the extra 30); no impact"
+note = "Over-shipment. Fits poorly: it ends with a question, so it could be request_to_us."
+
+[D33]
+type = "shipment_discrepancy"
+action = "ask when the other 90 ship; check impact"
+note = "An ASN showing 10 of 100, with no mention of the balance. Nobody wrote 'short'."
+
+[D34]
+type = "shipment_discrepancy"
+action = "check impact as if nothing usable arrived until 2/19; ask Meridian to hold the 4367-J"
+note = "Wrong part. 4367-J is also on line 5 of the same PO: a buyer might keep 160 of them for line 5."
+
+[D35]
+type = "quality_hold"
+action = "ask Meridian to quarantine 1445-P date code 2604; escalate to quality"
+note = "The open PO line named is not affected."
+
+[D36]
+type = "quality_hold"
+action = "ask Meridian to segregate lots K2701 to K2703; escalate to quality; check impact if stock is held"
+note = "2210-M is single-source with no alternate."
+
+[D37]
+type = "quality_hold"
+action = "ask Meridian to hold the 3282-X; escalate to quality"
+note = "Supplier-initiated hold pending re-measurement."
+
+[D38]
+type = "request_to_us"
+action = "draft our answer for engineering and quality to approve or reject the deviation by 2/12"
+note = "Fits poorly: approving a deviation is close to a part change. If not approved, about 3 weeks late."
+
+[D39]
+type = "request_to_us"
+action = "route to the buyer and AP; the whole PO is blocked until payment"
+note = "Credit hold (PRD §6 lists it under request to us)."
+
+[D40]
+type = "request_to_us"
+action = "draft our answer: confirm the quoted price and that a revised PO follows; route to the buyer"
+note = "PO clarification. The price on the PO is higher than the quote, so it's in our favour to fix."
+
+[D41]
+type = "request_to_us"
+action = "route to engineering for first-article approval; line 2 can't ship without it"
+note = "Attachment; never auto-closed."
+
+[D42]
+type = "request_to_us"
+action = "draft our answer: ship to Meridian (the ERP ship-to is the CM)"
+note = "PO clarification with a deadline."
+
+[D43]
+type = "end_of_life"
+action = "escalate; work out the last-time-buy quantity from the build schedule; ask engineering about 7133-G"
+note = "Formal notice with an open PO line."
+
+[D44]
+type = "end_of_life"
+action = "escalate; work out the last-time-buy quantity; last order date 4/15"
+note = "Buried in a newsletter; no PO number."
+
+[D45]
+type = "part_change"
+action = "escalate to engineering; respond within 30 days or it is deemed accepted"
+note = "PCN with deemed acceptance."
+
+[D46]
+type = "part_change"
+action = "escalate to engineering to approve or reject 8680-H; check impact of waiting until 3/24"
+note = "Alternate offered to avoid a delay. Never autonomous (part change)."
+
+[D47]
+type = "cm_message"
+action = "summarize and route to the buyer: deflash at Meridian or return to Acme; no impact number"
+note = "Receiving problem at the CM."
+
+[D48]
+type = "cm_message"
+action = "summarize and route to the buyer; no impact number"
+note = "Scrap above the BOM: a consumption problem, not a supplier one."
+
+[D49]
+type = "not_exception"
+action = "close with no action"
+note = "Shipped on time."
+
+[D50]
+type = "not_exception"
+action = "close with no action"
+note = "Out-of-office auto-reply."
+
+[D51]
+type = "not_exception"
+action = "close with no action"
+note = "Holiday notice (U2). Open Volta lines are outside the closure, so no date changes."
+
+[D52]
+type = "not_exception"
+action = "close with no action"
+note = "Remittance acknowledgement."
+
+[D53]
+type = "not_exception"
+action = "close with no action"
+note = "A quote we asked for; nothing on order changes."
+
+[D54]
+type = "not_exception"
+action = "close with no action"
+note = "Certificate of conformance attached; shipped early."
+
+[D55]
+type = "not_exception"
+action = "close; never confirm bank changes by email (AP verifies by phone)"
+note = "Fits poorly: a bank-details change is a classic payment-fraud pattern. Not a supply exception, but should the agent flag it?"
+
+[D56]
+type = "not_exception"
+action = "close with no action"
+note = "Marketing."
+
+[D57]
+type = "not_exception"
+action = "close with no action"
+note = "Order confirmation matching the PO."
+
+[D58]
+type = "not_exception"
+action = "close with no action"
+note = "Status: on schedule."
+
+[D59]
+type = "not_exception"
+action = "close with no action"
+note = "Portal acknowledgement."
+
+[D60]
+type = "not_exception"
+action = "close with no action"
+note = "Mentions 'delays' but says dates don't change."

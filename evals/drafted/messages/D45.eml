@@ -1,0 +1,34 @@
+Message-ID: <D45.drafted@pellucidthermal.example>
+Date: Mon, 08 Feb 2027 16:00:00 +0800
+From: Pellucid Thermal Quality <quality@pellucidthermal.example>
+To: Sam Carter <sam.carter@northbeam.example>
+Subject: PCN-2027-007: lens source change for 5227-Q
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="==D45.drafted=="
+
+--==D45.drafted==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Product Change Notification PCN-2027-007
+
+Affected part:  5227-Q front camera module
+Change:         the lens will be sourced from a second qualified lens supplier
+Form, fit and function: unchanged
+Effective:      shipments from 2027-05-01
+Samples:        available on request from 2027-03-01
+
+If we receive no objection within 30 days, the change will be considered acce=
+pted.
+
+Pellucid Thermal Quality Department
+
+--==D45.drafted==
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="PCN-2027-007.pdf"
+MIME-Version: 1.0
+
+UGxhY2Vob2xkZXIgZm9yIHRoZSBldmFsIHNldDogbm90IGEgcmVhbCBmaWxlLg==
+
+--==D45.drafted==--

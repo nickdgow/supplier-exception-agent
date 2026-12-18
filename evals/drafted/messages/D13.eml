@@ -1,0 +1,19 @@
+Message-ID: <D13.drafted@strand-ic.example>
+Date: Mon, 08 Feb 2027 09:00:00 -0500
+From: Strand Interconnect Order Desk <orders@strand-ic.example>
+To: Sam Carter <sam.carter@northbeam.example>
+Subject: Order Acknowledgement - PO 10295
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+ORDER ACKNOWLEDGEMENT
+
+Customer:     Northbeam Robotics
+Customer PO:  10295
+
+Line  Item     Qty        UOM  Ship date    Status
+1     8015-X   4,000      EA   02/12/2027   Confirmed
+2     8015-X   500        EA   03/26/2027   Confirmed
+
+Thank you for your order. This is an automated message, please do not reply.

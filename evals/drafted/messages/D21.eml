@@ -1,0 +1,37 @@
+Message-ID: <D21.drafted@sablepointoptics.example>
+Date: Tue, 09 Feb 2027 17:00:00 +0800
+From: Sablepoint Optics Customer Service <cs@sablepointoptics.example>
+To: Sam Carter <sam.carter@northbeam.example>
+Subject: Force Majeure Notification
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="==D21.drafted=="
+
+--==D21.drafted==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Dear Valued Customer,
+
+We regret to inform you that on 6 February a fire at our plating subcontracto=
+r stopped
+production of several product lines. Sablepoint Optics hereby declares force =
+majeure under the
+terms of our sles agreement (notice attached).
+
+All open orders, including your PO 10446, are expected to be delayed by appro=
+ximately three
+weeks. Revised dates for each line will be provided as soon as possible.
+
+We sincerely apologise for the disruption.
+
+Sablepoint Optics Co., Ltd.
+
+--==D21.drafted==
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="FM_Notice_2027-02.pdf"
+MIME-Version: 1.0
+
+UGxhY2Vob2xkZXIgZm9yIHRoZSBldmFsIHNldDogbm90IGEgcmVhbCBmaWxlLg==
+
+--==D21.drafted==--

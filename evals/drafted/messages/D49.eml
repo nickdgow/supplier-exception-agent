@@ -1,0 +1,19 @@
+Message-ID: <D49.drafted@oakhollowmotion.example>
+Date: Tue, 09 Feb 2027 19:00:00 +0800
+From: Oakhollow Motion Logistics <logistics@oakhollowmotion.example>
+To: Sam Carter <sam.carter@northbeam.example>
+Subject: Shipment notice - PO 10432
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+dear Customer,
+
+Your order has shipped.
+
+PO 10432 line 1: 5975-E charging contact, negative - 240 pcs
+Ship date: 9 Feb 2027
+ETA Meridian Assembly: 16 Feb 2027
+Tracking: SF7731905518 (Swift Freight)
+
+Thank you.

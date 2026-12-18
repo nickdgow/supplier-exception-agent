@@ -1,0 +1,35 @@
+Message-ID: <D43.drafted@tessarocableworks.example>
+Date: Mon, 08 Feb 2027 11:00:00 -0500
+From: Tessaro Cable Works Product Management <pm@tessarocableworks.example>
+To: Sam Carter <sam.carter@northbeam.example>
+Subject: End of Life Notice - 7133-F 40 mm fan
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="==D43.drafted=="
+
+--==D43.drafted==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Dear Customer,
+
+Tessaro Cable Works announces the end of life of the 7133-F 40 mm fan.
+
+Last time buy orders must be received by 2027-04-30. Final shipments by 2027-=
+07-31.
+Recommended replacement: 7133-G (same footprint, new connector).
+
+Our records show an open order for this item (PO 10430 line 2). Please contac=
+t your sales
+representative to place a last time buy.
+
+Tessaro Cable Works
+
+--==D43.drafted==
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="EOL_7133-F.pdf"
+MIME-Version: 1.0
+
+UGxhY2Vob2xkZXIgZm9yIHRoZSBldmFsIHNldDogbm90IGEgcmVhbCBmaWxlLg==
+
+--==D43.drafted==--

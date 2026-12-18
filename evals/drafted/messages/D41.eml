@@ -1,0 +1,33 @@
+Message-ID: <D41.drafted@brindlecoveprecision.example>
+Date: Tue, 09 Feb 2027 15:00:00 -0500
+From: Tom Reyes <tom.reyes@brindlecoveprecision.example>
+To: Sam Carter <sam.carter@northbeam.example>
+Subject: FAI approval needed - 4366-C
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="==D41.drafted=="
+
+--==D41.drafted==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Hi Sam,
+
+Attached is the fisrt article inspection report for the 4366-C 600 mm cable a=
+ssembly. We need
+your sign-off before we can ship production on PO 10429 line 2 (100 pcs, due =
+2/15). Could your
+engineering team review and approve by Thursday?
+
+Thanks,
+Tom Reyes
+Quality Engineer, Brindlecove Precision
+
+--==D41.drafted==
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="FAI_4366-C_RevA.pdf"
+MIME-Version: 1.0
+
+UGxhY2Vob2xkZXIgZm9yIHRoZSBldmFsIHNldDogbm90IGEgcmVhbCBmaWxlLg==
+
+--==D41.drafted==--

@@ -1,0 +1,23 @@
+Message-ID: <D18.drafted@fenwricksensors.example>
+Date: Wed, 10 Feb 2027 02:14:00 -0600
+From: Fenwrick Sensors ERP <noreply@fenwricksensors.example>
+To: Sam Carter <sam.carter@northbeam.example>
+Subject: PO Change Notification - PO 10434
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+*** AUTOMATED NOTFIICATION - DO NOT REPLY ***
+
+Purchase Order Change Notification
+Customer:  NORTHBEAM ROBOTICS
+PO Number: 10434
+
+Line:                   2
+Item:                   8680-G  GEAR MOTOR 12V
+Qty:                    150
+Previous Promise Date:  02/17/2027
+new Promise Date:       03/10/2027
+Reason Code:            CAP-02 (Capacity)
+
+For questions contact your sales representative.
