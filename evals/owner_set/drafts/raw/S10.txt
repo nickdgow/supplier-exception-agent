@@ -1,0 +1,53 @@
+Subject: Fwd: Clearance Status: AWB 618-22047315 / PO 10251
+
+Dear Mr. Carter,
+
+I hope this email finds you well.
+
+Please kindly see the forwarded message below from our customs clearance broker regarding the shipment of 200 x 2210-M servos under PO 10251 (air waybill 618-22047315). 
+
+It appears US customs requires some information from your side to complete the clearance process. Could you please review the thread below and provide the necessary support?
+
+Thank you very much for your kind understanding and cooperation.
+
+Best regards,
+
+Haruto Sato
+Export Coordinator
+Kestrel Motion
+h.sato@kestrel-motion.example
+
+
+---------- Forwarded message ---------
+From: Kenji Miller <k.miller@pacific-clearance.example>
+Date: Wed, Feb 10, 2027 at 8:45 AM
+Subject: Re: Clearance Status: AWB 618-22047315 / PO 10251
+To: Haruto Sato <h.sato@kestrel-motion.example>
+
+Hi Haruto,
+
+FYI, please see the update from our import clearance group below regarding your shipment.
+
+Regards,
+Kenji Miller
+Pacific Clearance Logistics
+Phone: 555-0182
+
+From: Operations Desk <ops@pacific-clearance.example>
+Date: Tue, Feb 9, 2027 at 5:12 PM
+To: Kenji Miller <k.miller@pacific-clearance.example>
+
+Kenji, 
+
+Forwarding the note from the port entry team for your follow-up with the shipper.
+
+From: US Port Entry Clearance <entry-team@pacific-clearance.example>
+Date: Tue, Feb 9, 2027 at 2:30 PM
+To: Operations Desk <ops@pacific-clearance.example>
+
+Shipment Reference:
+AWB: 618-22047315
+PO: 10251
+Description: 200 x 2210-M servos
+
+Notice: Shipment is currently held at US import customs. As the importer of record, Northbeam Robotics must send a valuation letter and confirm the HS code before release can be authorized. Please be advised that terminal storage charges start on 2027-02-12 if documentation is not finalized. Contact port desk at 555-0193 with any questions.

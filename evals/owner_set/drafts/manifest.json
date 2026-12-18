@@ -1,0 +1,494 @@
+{
+  "emails": {
+    "S01": {
+      "accepted": {
+        "by": "owner",
+        "date": "2026-12-18"
+      },
+      "model": "gemini-3.5-flash",
+      "owner_edits": [
+        {
+          "approved_by": "owner",
+          "changes": [
+            {
+              "from": "elena.rostova@lumenoptics.example",
+              "to": "elena.rostova@lumen-optics.example",
+              "where": "body"
+            }
+          ],
+          "date": "2026-12-18",
+          "reason": "Misspelled story domain (lumenoptics.example for lumen-optics.example)."
+        }
+      ],
+      "prompt_version": "emailgen-v2",
+      "provider": "google",
+      "rough_rate": 0.03,
+      "seed": 2027,
+      "served_model": null,
+      "served_model_note": "Not recorded: written before the generator recorded the served model. Later drafts requested gemini-3.5-flash and were served gemini-3.6-flash.",
+      "status": "accepted",
+      "story_message": null,
+      "style": {
+        "fluency": "non-native English speaker, with some awkward phrasing and wrong prepositions",
+        "format": "forwarded",
+        "quirks": [
+          "full signature block with title, company address and a 555-01xx phone number",
+          "refers to the order by PO number with a line suffix, like '10233-2'"
+        ],
+        "tone": "terse"
+      }
+    },
+    "S02": {
+      "accepted": {
+        "by": "owner",
+        "date": "2026-12-18"
+      },
+      "model": "gemini-3.5-flash",
+      "prompt_version": "emailgen-v2",
+      "provider": "google",
+      "rough_rate": 0.03,
+      "seed": 2027,
+      "served_model": null,
+      "served_model_note": "Not recorded: written before the generator recorded the served model. Later drafts requested gemini-3.5-flash and were served gemini-3.6-flash.",
+      "status": "accepted",
+      "story_message": "M15",
+      "style": {
+        "fluency": "non-native English speaker, with some awkward phrasing and wrong prepositions",
+        "format": "short",
+        "quirks": [],
+        "tone": "casual and friendly"
+      }
+    },
+    "S03": {
+      "accepted": {
+        "by": "owner",
+        "date": "2026-12-18"
+      },
+      "model": "gemini-3.5-flash",
+      "prompt_version": "emailgen-v2",
+      "provider": "google",
+      "rough_rate": 0.03,
+      "seed": 2027,
+      "served_model": null,
+      "served_model_note": "Not recorded: written before the generator recorded the served model. Later drafts requested gemini-3.5-flash and were served gemini-3.6-flash.",
+      "status": "accepted",
+      "story_message": "M16",
+      "style": {
+        "fluency": "writes in clipped, telegraphic sentences",
+        "format": "short",
+        "quirks": [
+          "sent from a phone: no greeting, ends with 'Sent from my iPhone'"
+        ],
+        "tone": "terse"
+      }
+    },
+    "S04": {
+      "accepted": {
+        "by": "owner",
+        "date": "2026-12-18"
+      },
+      "model": "gemini-3.5-flash",
+      "prompt_version": "emailgen-v2",
+      "provider": "google",
+      "rough_rate": 0.03,
+      "seed": 2027,
+      "served_model": "gemini-3.6-flash",
+      "status": "accepted",
+      "story_message": null,
+      "style": {
+        "fluency": "writes in clipped, telegraphic sentences",
+        "format": "reply_with_history",
+        "quirks": [
+          "writes dates as day/month, like 24/02 (never changes which date)",
+          "uses capitals for one important word"
+        ],
+        "tone": "casual and friendly"
+      }
+    },
+    "S05": {
+      "accepted": {
+        "by": "owner",
+        "date": "2026-12-18"
+      },
+      "model": "gemini-3.5-flash",
+      "prompt_version": "emailgen-v2",
+      "provider": "google",
+      "rough_rate": 0.03,
+      "seed": 2027,
+      "served_model": "gemini-3.6-flash",
+      "status": "accepted",
+      "story_message": null,
+      "style": {
+        "fluency": "native English speaker, fluent",
+        "format": "short",
+        "quirks": [],
+        "tone": "polite but hurried"
+      }
+    },
+    "S06": {
+      "accepted": {
+        "by": "owner",
+        "date": "2026-12-18"
+      },
+      "model": "gemini-3.5-flash",
+      "owner_edits": [
+        {
+          "approved_by": "owner",
+          "changes": [
+            {
+              "from": "Your 2210-M servos under PO 10233-2 were stored",
+              "to": "Your 180 x 2210-M servos were stored",
+              "where": "body"
+            },
+            {
+              "from": "Storage humidity excursion - PO 10233-2",
+              "to": "Storage humidity excursion",
+              "where": "subject"
+            }
+          ],
+          "date": "2026-12-18",
+          "reason": "The writer invented PO 10233-2 (Acme's housing PO; this situation has no PO) and dropped the card's quantity of 180. Cause: the style card's PO-suffix example."
+        }
+      ],
+      "prompt_version": "emailgen-v2",
+      "provider": "google",
+      "rough_rate": 0.03,
+      "seed": 2027,
+      "served_model": "gemini-3.6-flash",
+      "status": "accepted",
+      "story_message": "M17",
+      "style": {
+        "fluency": "non-native English speaker, with some awkward phrasing and wrong prepositions",
+        "format": "detailed",
+        "quirks": [
+          "refers to the order by PO number with a line suffix, like '10233-2'"
+        ],
+        "tone": "terse"
+      }
+    },
+    "S07": {
+      "accepted": {
+        "by": "owner",
+        "date": "2026-12-18"
+      },
+      "model": "gemini-3.5-flash",
+      "prompt_version": "emailgen-v2",
+      "provider": "google",
+      "rough_rate": 0.03,
+      "seed": 2027,
+      "served_model": "gemini-3.6-flash",
+      "status": "accepted",
+      "story_message": null,
+      "style": {
+        "fluency": "non-native English speaker, with some awkward phrasing and wrong prepositions",
+        "format": "short",
+        "quirks": [
+          "refers to the order by PO number with a line suffix, like '10233-2'"
+        ],
+        "tone": "terse"
+      }
+    },
+    "S08": {
+      "accepted": {
+        "by": "owner",
+        "date": "2026-12-18"
+      },
+      "model": "gemini-3.5-flash",
+      "prompt_version": "emailgen-v2",
+      "provider": "google",
+      "rough_rate": 0.03,
+      "seed": 2027,
+      "served_model": "gemini-3.6-flash",
+      "status": "accepted",
+      "story_message": null,
+      "style": {
+        "fluency": "non-native English speaker, mostly clear",
+        "format": "detailed",
+        "quirks": [
+          "refers to the order by PO number with a line suffix, like '10233-2'",
+          "writes the PO number as 'PO#' with no space"
+        ],
+        "tone": "casual and friendly"
+      }
+    },
+    "S09": {
+      "accepted": {
+        "by": "owner",
+        "date": "2026-12-18"
+      },
+      "model": "gemini-3.5-flash",
+      "prompt_version": "emailgen-v2",
+      "provider": "google",
+      "rough_rate": 0.03,
+      "seed": 2027,
+      "served_model": "gemini-3.6-flash",
+      "status": "accepted",
+      "story_message": null,
+      "style": {
+        "fluency": "writes in clipped, telegraphic sentences",
+        "format": "detailed",
+        "quirks": [
+          "full signature block with title, company address and a 555-01xx phone number"
+        ],
+        "tone": "polite and formal"
+      }
+    },
+    "S10": {
+      "accepted": {
+        "by": "owner",
+        "date": "2026-12-18"
+      },
+      "model": "gemini-3.5-flash",
+      "owner_edits": [
+        {
+          "approved_by": "owner",
+          "changes": [
+            {
+              "from": "Date: Wed, Feb 10, 2027 at 8:45 AM",
+              "to": "Date: Tue, Feb 9, 2027 at 5:45 PM",
+              "where": "body"
+            }
+          ],
+          "date": "2026-12-18",
+          "reason": "The forwarded broker note was dated after the email forwarding it."
+        }
+      ],
+      "prompt_version": "emailgen-v2",
+      "provider": "google",
+      "rough_rate": 0.03,
+      "seed": 2027,
+      "served_model": "gemini-3.6-flash",
+      "status": "accepted",
+      "story_message": "M18",
+      "style": {
+        "fluency": "non-native English speaker, mostly clear",
+        "format": "forwarded",
+        "quirks": [],
+        "tone": "polite and formal"
+      }
+    },
+    "S11": {
+      "accepted": {
+        "by": "owner",
+        "date": "2026-12-18"
+      },
+      "model": "gemini-3.5-flash",
+      "prompt_version": "emailgen-v2",
+      "provider": "google",
+      "rough_rate": 0.03,
+      "seed": 2027,
+      "served_model": "gemini-3.6-flash",
+      "status": "accepted",
+      "story_message": "M19",
+      "style": {
+        "fluency": "non-native English speaker, with some awkward phrasing and wrong prepositions",
+        "format": "one_liner",
+        "quirks": [
+          "refers to the order by PO number with a line suffix, like '10233-2'",
+          "uses capitals for one important word"
+        ],
+        "tone": "apologetic"
+      }
+    },
+    "S12": {
+      "accepted": {
+        "by": "owner",
+        "date": "2026-12-18"
+      },
+      "model": "gemini-3.5-flash",
+      "prompt_version": "emailgen-v2",
+      "provider": "google",
+      "rough_rate": 0.03,
+      "seed": 2027,
+      "served_model": "gemini-3.6-flash",
+      "status": "accepted",
+      "story_message": null,
+      "style": {
+        "fluency": "native English speaker, fluent",
+        "format": "one_liner",
+        "quirks": [
+          "refers to the order by PO number with a line suffix, like '10233-2'",
+          "uses capitals for one important word"
+        ],
+        "tone": "apologetic"
+      }
+    },
+    "S13": {
+      "accepted": {
+        "by": "owner",
+        "date": "2026-12-18"
+      },
+      "model": "gemini-3.5-flash",
+      "prompt_version": "emailgen-v2",
+      "provider": "google",
+      "rough_rate": 0.03,
+      "seed": 2027,
+      "served_model": "gemini-3.6-flash",
+      "status": "accepted",
+      "story_message": null,
+      "style": {
+        "fluency": "non-native English speaker, mostly clear",
+        "format": "one_liner",
+        "quirks": [
+          "writes the PO number as 'PO#' with no space"
+        ],
+        "tone": "casual and friendly"
+      }
+    },
+    "S14": {
+      "accepted": {
+        "by": "owner",
+        "date": "2026-12-18"
+      },
+      "model": "gemini-3.5-flash",
+      "prompt_version": "emailgen-v2",
+      "provider": "google",
+      "rough_rate": 0.03,
+      "seed": 2027,
+      "served_model": "gemini-3.6-flash",
+      "status": "accepted",
+      "story_message": null,
+      "style": {
+        "fluency": "non-native English speaker, mostly clear",
+        "format": "detailed",
+        "quirks": [],
+        "tone": "polite and formal"
+      }
+    },
+    "S15": {
+      "accepted": {
+        "by": "owner",
+        "date": "2026-12-18"
+      },
+      "model": "gemini-3.5-flash",
+      "prompt_version": "emailgen-v2",
+      "provider": "google",
+      "rough_rate": 0.03,
+      "seed": 2027,
+      "served_model": "gemini-3.6-flash",
+      "status": "accepted",
+      "story_message": null,
+      "style": {
+        "fluency": "non-native English speaker, with some awkward phrasing and wrong prepositions",
+        "format": "reply_with_history",
+        "quirks": [
+          "uses capitals for one important word",
+          "replies without restating any context from the subject"
+        ],
+        "tone": "casual and friendly"
+      }
+    },
+    "S16": {
+      "accepted": {
+        "by": "owner",
+        "date": "2026-12-18"
+      },
+      "model": "gemini-3.5-flash",
+      "prompt_version": "emailgen-v2",
+      "provider": "google",
+      "rough_rate": 0.03,
+      "seed": 2027,
+      "served_model": "gemini-3.6-flash",
+      "status": "accepted",
+      "story_message": null,
+      "style": {
+        "fluency": "writes in clipped, telegraphic sentences",
+        "format": "system_notice",
+        "quirks": [
+          "full signature block with title, company address and a 555-01xx phone number"
+        ],
+        "tone": "terse"
+      }
+    },
+    "S17": {
+      "accepted": {
+        "by": "owner",
+        "date": "2026-12-18"
+      },
+      "model": "gemini-3.5-flash",
+      "prompt_version": "emailgen-v2",
+      "provider": "google",
+      "rough_rate": 0.03,
+      "seed": 2027,
+      "served_model": "gemini-3.6-flash",
+      "status": "accepted",
+      "story_message": null,
+      "style": {
+        "fluency": "writes in clipped, telegraphic sentences",
+        "format": "detailed",
+        "quirks": [],
+        "tone": "terse"
+      }
+    },
+    "S18": {
+      "accepted": {
+        "by": "owner",
+        "date": "2026-12-18"
+      },
+      "model": "gemini-3.5-flash",
+      "prompt_version": "emailgen-v2",
+      "provider": "google",
+      "rough_rate": 0.03,
+      "seed": 2027,
+      "served_model": "gemini-3.6-flash",
+      "status": "accepted",
+      "story_message": null,
+      "style": {
+        "fluency": "writes in clipped, telegraphic sentences",
+        "format": "short",
+        "quirks": [],
+        "tone": "casual and friendly"
+      }
+    },
+    "S19": {
+      "accepted": {
+        "by": "owner",
+        "date": "2026-12-18"
+      },
+      "model": "gemini-3.5-flash",
+      "prompt_version": "emailgen-v2",
+      "provider": "google",
+      "rough_rate": 0.03,
+      "seed": 2027,
+      "served_model": "gemini-3.6-flash",
+      "status": "accepted",
+      "story_message": null,
+      "style": {
+        "fluency": "native English speaker, fluent",
+        "format": "short",
+        "quirks": [
+          "uses capitals for one important word",
+          "writes dates as day/month, like 24/02 (never changes which date)"
+        ],
+        "tone": "terse"
+      }
+    },
+    "S20": {
+      "accepted": {
+        "by": "owner",
+        "date": "2026-12-18"
+      },
+      "model": "gemini-3.5-flash",
+      "prompt_version": "emailgen-v2",
+      "provider": "google",
+      "rough_rate": 0.03,
+      "seed": 2027,
+      "served_model": "gemini-3.6-flash",
+      "status": "accepted",
+      "story_message": null,
+      "style": {
+        "fluency": "non-native English speaker, mostly clear",
+        "format": "system_notice",
+        "quirks": [
+          "full signature block with title, company address and a 555-01xx phone number"
+        ],
+        "tone": "polite but hurried"
+      }
+    }
+  },
+  "model": "gemini-3.5-flash",
+  "prompt_version": "emailgen-v2",
+  "provider": "google",
+  "rough_rate": 0.03,
+  "seed": 2027
+}

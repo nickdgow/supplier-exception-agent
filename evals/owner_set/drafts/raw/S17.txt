@@ -1,0 +1,13 @@
+Subject: Consigned stock 5120-P shelf life expiry
+
+Sam,
+
+Reviewing consigned inventory on site today. We have 45 units of 5120-P battery packs from Volta lot V2209 currently in storage at Meridian. These reach their 12-month shelf life limit on 2027-03-15. 
+
+Checked the latest master schedule against floor requirements. The planned Dock D1 builds won't use them before 2027-03-15. Material will sit past expiration if not pulled.
+
+Need disposition instructions from Northbeam. Confirm whether we should scrap the 45 units here or return them to your facility. Need an answer by Friday.
+
+Kim Tran
+Materials Buyer
+Meridian Assembly

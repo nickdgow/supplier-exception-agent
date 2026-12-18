@@ -1,0 +1,16 @@
+Subject: Packaging update for 8015-X and PO 10295
+
+Dear Mr. Carter,
+
+I hope this email is finding you well today. I am writing to inform you regarding a structural change in our packaging policy for component 8015-X coming from our production facility. Starting from 2027-03-01, all 8015-X orders must be in full reels of 2,000 pcs. We are making this standardization to improve our inventory handling and shipping operations.
+
+In reviewing our active system records, we noticed your open PO 10295 line 2, which is currently ordered for 500 pcs of this item. To align with our new packaging requirement before dispatch, we will proceed to adjust PO 10295 line 2 to 2,000 reels in our system unless you advise otherwise.
+
+Please feel kindly free to reach out if you have any questions regarding this change. Thank you very much for your understanding and for your continued business with Strand Interconnect.
+
+Best regards,
+
+Erin Walsh
+Customer Service Representative
+Strand Interconnect
+erin.walsh@strand-ic.example

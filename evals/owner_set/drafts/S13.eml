@@ -1,0 +1,28 @@
+Message-ID: <S13.owner-set@acme-plastics.example>
+Date: Fri, 05 Feb 2027 16:05:00 +0800
+From: Jo Rivera <jo.rivera@acme-plastics.example>
+To: Sam Carter <sam.carter@northbeam.example>
+Subject: Updated revision D drawing for 4410-B housing - PO#10233
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============1841223614564722255=="
+
+--===============1841223614564722255==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Please check attached revision D drawing for 4410-B housing with change to mo=
+unting boss height, it is minor change, no fit impact. We need your approval =
+by 2027-02-17 so we can use new tool for PO#10233 line 3 (1,200 pcs due 2027-=
+06-30) and make the shipment on time.
+
+Jo
+
+--===============1841223614564722255==
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="drawing-4410-B-revD.pdf"
+MIME-Version: 1.0
+
+UGxhY2Vob2xkZXIgZm9yIHRoZSBldmFsIHNldDogbm90IGEgcmVhbCBmaWxlLg==
+
+--===============1841223614564722255==--
