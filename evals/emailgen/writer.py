@@ -5,6 +5,7 @@ own model family's style, which inflates accuracy. So the writer must be another
 The API key is read from the environment and never logged.
 """
 
+import http.client
 import json
 import time
 import urllib.error
@@ -64,8 +65,9 @@ def _requested_wait(exc: urllib.error.HTTPError) -> float | None:
 def with_retries(
     post: Post, *, attempts: int = 5, first_wait: float = 15.0, sleep=time.sleep
 ) -> Post:
-    """Retry rate limits, overload and timeouts with growing waits. Fail at once on a request
-    error (bad key, unknown model): retrying won't fix it."""
+    """Retry rate limits, overload, timeouts and dropped connections with growing waits.
+
+    Fail at once on a request error (bad key, unknown model): retrying won't fix it."""
 
     def retrying(url: str, headers: dict[str, str], body: dict) -> dict:
         for attempt in range(attempts):
@@ -82,7 +84,14 @@ def with_retries(
                     ) from exc
                 if attempt == attempts - 1:
                     raise
-            except TimeoutError:
+            except (
+                TimeoutError,
+                ConnectionError,
+                http.client.HTTPException,
+                urllib.error.URLError,
+            ):
+                # Slow, dropped or refused connections are transient (HTTPError, a request
+                # error, is handled above and never reaches here).
                 if attempt == attempts - 1:
                     raise
             wait = first_wait * 2**attempt

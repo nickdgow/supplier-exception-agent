@@ -116,3 +116,31 @@ def test_a_card_with_an_attachment_needs_it_on_the_draft(tmp_path):
 
     assert any("drawing.pdf" in i for i in check_draft(card, _eml(CLEAN)))
     assert check_draft(card, _eml(CLEAN, attachment="drawing.pdf")) == []
+
+
+KNOWN = frozenset({"lumen-optics.example", "meridian-assembly.example", "northbeam.example"})
+
+
+def test_a_misspelled_story_domain_is_flagged(tmp_path):
+    # Seen twice in S01: the writer dropped the hyphen from Lumen Optics' domain.
+    body = "From: Elena <elena@lumenoptics.example>\nThe quarantined stock is 2210-M."
+    issues = check_draft(_card(tmp_path), _eml(body), known_domains=KNOWN)
+
+    assert any("lumenoptics.example" in i and "lumen-optics.example" in i for i in issues)
+
+
+def test_the_story_domain_spelled_right_passes(tmp_path):
+    body = "From: Elena <elena@lumen-optics.example>\nThe quarantined stock is 2210-M."
+
+    assert not [
+        i for i in check_draft(_card(tmp_path), _eml(body), known_domains=KNOWN) if "domain" in i
+    ]
+
+
+def test_a_third_party_domain_not_in_the_story_passes(tmp_path):
+    # Customs brokers and other third parties get their own fictional domains.
+    body = "From: Kenji <k.miller@pacific-clearance.example>\nThe quarantined stock is 2210-M."
+
+    assert not [
+        i for i in check_draft(_card(tmp_path), _eml(body), known_domains=KNOWN) if "domain" in i
+    ]

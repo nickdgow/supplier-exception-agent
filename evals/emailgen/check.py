@@ -1,7 +1,8 @@
 """Automatic checks on generated drafts, run before the owner's review (PRD §11).
 
 Each check catches an error the writing model actually made: an invented PO number, a quoted or
-forwarded message dated after the email itself, an address outside the fictional domains.
+forwarded message dated after the email itself, an address outside the fictional domains, a
+misspelled story domain.
 The checks don't replace the owner's review; they make sure it starts from a clean set.
 
 Run: python -m evals.emailgen.check   (exit code 1 if any draft has an issue)
@@ -35,7 +36,9 @@ _ISO = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
 _NUMERIC = re.compile(r"\b(\d{1,2})/(\d{1,2})/(\d{4})\b")
 
 
-def check_draft(situation: Situation, eml: bytes) -> list[str]:
+def check_draft(
+    situation: Situation, eml: bytes, *, known_domains: frozenset[str] = frozenset()
+) -> list[str]:
     msg = email.message_from_bytes(eml, policy=policy.default)
     body = msg.get_body(preferencelist=("plain",))
     text = f"{msg['Subject'] or ''}\n{body.get_content() if body else ''}"
@@ -52,8 +55,11 @@ def check_draft(situation: Situation, eml: bytes) -> list[str]:
         issues.append(f"PO {po} is not on the card")
 
     for address in sorted(set(_ADDRESS.findall(text))):
-        if not address.rstrip(".").lower().endswith(".example"):
+        domain = address.rstrip(".").lower().rsplit("@", 1)[1]
+        if not domain.endswith(".example"):
             issues.append(f"{address} is not a fictional .example address")
+        elif domain not in known_domains and (lookalike := _lookalike(domain, known_domains)):
+            issues.append(f"domain {domain} looks like a misspelling of {lookalike}")
 
     sent = parsedate_to_datetime(msg["Date"]).date()
     for header in _QUOTE_HEADER.findall(text):
@@ -66,6 +72,21 @@ def check_draft(situation: Situation, eml: bytes) -> list[str]:
         if situation.attachment not in names:
             issues.append(f"attachment {situation.attachment} is missing")
     return issues
+
+
+def _lookalike(domain: str, known: frozenset[str]) -> str | None:
+    """A story domain this one matches once hyphens and dots are ignored, if any."""
+    squash = lambda d: d.removesuffix(".example").replace("-", "").replace(".", "")  # noqa: E731
+    return next((k for k in sorted(known) if squash(k) == squash(domain)), None)
+
+
+def known_domains(situations: list[Situation]) -> frozenset[str]:
+    """The story's email domains: every supplier's, the senders' on the cards, and the buyer's."""
+    from seed.story import VENDORS
+
+    domains = {d for vendor in VENDORS for d in vendor.domains}
+    domains |= {s.sender_email.rsplit("@", 1)[1].lower() for s in situations}
+    return frozenset(domains | {"northbeam.example"})
 
 
 def _dates_in(line: str) -> list[date]:
@@ -93,6 +114,7 @@ def _dates_in(line: str) -> list[date]:
 def main() -> int:
     here = Path(__file__).resolve().parents[1] / "owner_set"
     situations = load_situations(here / "situations.toml")
+    domains = known_domains(situations)
     failed = 0
     for s in situations:
         path = here / "drafts" / f"{s.id}.eml"
@@ -100,7 +122,7 @@ def main() -> int:
             print(f"{s.id}: no draft")
             failed += 1
             continue
-        issues = check_draft(s, path.read_bytes())
+        issues = check_draft(s, path.read_bytes(), known_domains=domains)
         failed += bool(issues)
         print(f"{s.id}: {'; '.join(issues) or 'ok'}")
     print(f"{len(situations) - failed}/{len(situations)} drafts pass")

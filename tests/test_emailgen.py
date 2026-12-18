@@ -3,7 +3,9 @@
 No test here calls a real model. The writers are tested against a fake HTTP transport.
 """
 
+import dataclasses
 import email
+import http.client
 import io
 import json
 import re
@@ -18,7 +20,7 @@ from evals.emailgen.cards import FORMATS, STYLE_FORMATS, Situation, load_situati
 from evals.emailgen.generate import generate
 from evals.emailgen.prompt import PROMPT_VERSION, build_prompt
 from evals.emailgen.roughen import roughen
-from evals.emailgen.style import StyleCard, assign_styles
+from evals.emailgen.style import PO_QUIRKS, QUIRKS, StyleCard, assign_styles
 from evals.emailgen.writer import (
     GoogleWriter,
     OpenAIWriter,
@@ -107,6 +109,42 @@ def test_style_cards_are_reproducible_from_the_seed(tmp_path):
 
     assert assign_styles(situations, seed=7) == assign_styles(situations, seed=7)
     assert assign_styles(situations, seed=7) != assign_styles(situations, seed=8)
+
+
+def _without_po(situations: list[Situation]) -> list[Situation]:
+    return [
+        dataclasses.replace(
+            s, situation="180 servos at the CM are quarantined after a humidity excursion."
+        )
+        for s in situations
+    ]
+
+
+def test_po_quirks_go_only_to_emails_whose_situation_names_a_po(tmp_path):
+    # Seen in S06: a card with no PO got the PO-suffix quirk, and the writer invented a PO.
+    situations = _without_po(_situations(tmp_path, 20))
+
+    for seed in range(30):
+        for style in assign_styles(situations, seed=seed).values():
+            assert not set(style.quirks) & set(PO_QUIRKS), style
+
+
+def test_emails_whose_situation_names_a_po_can_get_po_quirks(tmp_path):
+    situations = _situations(tmp_path, 20)  # the base card names PO 10270
+    given = {
+        q
+        for seed in range(30)
+        for st in assign_styles(situations, seed=seed).values()
+        for q in st.quirks
+    }
+
+    assert set(PO_QUIRKS) <= given
+
+
+def test_no_quirk_example_is_a_value_that_could_appear_in_the_story():
+    # A concrete example ('10233-2') is copied by the writer; describe the shape instead.
+    for quirk in QUIRKS:
+        assert not re.search(r"\b\d{5}\b|\b\d{1,2}/\d{1,2}\b", quirk), quirk
 
 
 def test_a_pinned_format_is_kept(tmp_path):
@@ -485,6 +523,33 @@ def test_a_timeout_is_retried():
 
     post("u", {}, {})
     assert flaky.calls == 2
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        # Seen on the free tier: the provider closed the connection mid-request.
+        http.client.RemoteDisconnected("Remote end closed connection without response"),
+        ConnectionResetError("reset by peer"),
+        urllib.error.URLError(ConnectionRefusedError("refused")),
+    ],
+    ids=["remote-disconnected", "connection-reset", "url-error"],
+)
+def test_a_dropped_connection_is_retried(error):
+    flaky = Flaky(error)
+    post = with_retries(flaky, sleep=lambda _: None)
+
+    post("u", {}, {})
+    assert flaky.calls == 2
+
+
+def test_a_connection_that_keeps_dropping_gives_up_after_the_last_attempt():
+    flaky = Flaky(*[ConnectionResetError("reset")] * 10)
+    post = with_retries(flaky, sleep=lambda _: None, attempts=3)
+
+    with pytest.raises(ConnectionResetError):
+        post("u", {}, {})
+    assert flaky.calls == 3
 
 
 def test_progress_is_reported_as_each_email_is_written(tmp_path):

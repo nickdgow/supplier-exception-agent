@@ -4,7 +4,7 @@ from evals.emailgen.cards import Situation
 from evals.emailgen.style import StyleCard
 
 # v2: the email's own date, no invented identifiers or consequences, fictional third parties.
-PROMPT_VERSION = "emailgen-v2"
+PROMPT_VERSION = "emailgen-v3"
 
 BUYER = "Sam Carter <sam.carter@northbeam.example>"
 
