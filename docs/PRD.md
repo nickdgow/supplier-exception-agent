@@ -180,7 +180,7 @@ Autonomy is granted **per exception type**, not globally. An override on an auto
 - A missing fact, a quote that isn't in the email, or an ambiguous PO (none or several candidates after the lookup) goes to `needs_info` with a specific question ("Two open POs match: 10233 or 10241?"), never a guess. These are objective rules, not a confidence score: a model's rating of its own certainty is unreliable (decided 2026-12-18).
 - Color only for severity. Calm, dense layout; no visual polish beyond that in v1.
 
-**3-minute demo path:** queue (worst item on top) → review screen (click a highlight, show the SQL impact, approve; reject another, save the reason as context and promote it to an eval case) → dashboard (build risk drops) → autonomy page (why this type is still human-approved: 91% vs. the 95% gate) → eval results before/after → ops health (flip the kill switch). If 3 minutes is too tight, the Loom covers the full path and the live demo picks the strongest four stops.
+**How the screens look and feel**, and every taste decision with the versions explored, are in [DESIGN.md](DESIGN.md). **The demo path** (3-, 7- and 12-minute cuts) is in the [demo storyboard](demo-storyboard.md).
 
 ---
 

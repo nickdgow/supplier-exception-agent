@@ -53,10 +53,11 @@ These are the point of the project. Don't trade them away for convenience.
 
 ## UI conventions
 
-A work queue, not a chatbot (PRD §8b). Dense, calm layout; color only for severity. HTMX swaps partials (e.g. one card after Approve), so put partials in `templates/partials/` and return them from the same routes. Keyboard shortcuts on the review screen: A / E / R, J / K.
+A work queue, not a chatbot (PRD §8b). Dense, calm layout; color only for severity. Principles, the feel of each screen, words on screen and the taste log are in [docs/DESIGN.md](docs/DESIGN.md). HTMX swaps partials (e.g. one card after Approve), so put partials in `templates/partials/` and return them from the same routes. Keyboard shortcuts (A / E / R, J / K) are v2; leave room for them.
 
 ## Decisions belong to the owner
 
+- **Taste is the owner's call.** For how a screen looks, reads or feels, don't pick: build 3–4 versions that differ in direction (not details) as one clickable prototype, using synthetic data, each labeled with its trade-off, and no recommendation unless asked. Record the owner's pick in the taste log in `docs/DESIGN.md`.
 - **Architecture decisions are the owner's call.** That covers data model shape, tenancy, model/provider choice, data privacy and retention, the agent loop, auth and deployment, and any choice the PRD leaves open. Before building, lay out 2–3 options with trade-offs and a recommendation, then wait for a pick. Small implementation details don't need a question.
 - **Explain the why.** After a decision, briefly cover the trade-off and what an enterprise customer's security or ops review would ask about it.
 - **Build as if for a real enterprise customer.** Assume a security review: least-privilege tools, auditability, clear data boundaries (what leaves the system, to whom, and how long it's kept), and no shortcuts that only work for a demo without saying so.
