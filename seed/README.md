@@ -9,7 +9,7 @@ and the sync time. Every name, domain and number here is fictional. Email domain
 ```
 exports/
   erp/        source_system = "erp"        US dates (MM/DD/YYYY), Y/N flags, "1,200" quantities
-    contract_manufacturers.csv   cm_id, name, region
+    contract_manufacturers.csv   cm_id, name, region, email_domains (optional, ";"-separated)
     vendors.csv                  vendor_id, vendor_name, region, on_time_pct, email_domains (";"-separated)
     items.csv                    part_number, description, single_source (Y/N), buy_responsibility (consigned / turnkey)
     approved_sources.csv         part_number, vendor_id, unit_price, lead_time_days, primary (Y/N)

@@ -118,7 +118,7 @@ def build_world(seed: int = SEED) -> World:
     bad_row = po_rows.index(story.PLANTED_BAD_LINE) + 2  # +1 for the header, +1 to count from 1
 
     exports = {
-        "erp/contract_manufacturers.csv": _csv(["cm_id", "name", "region"], [CM]),
+        "erp/contract_manufacturers.csv": _csv(["cm_id", "name", "region", "email_domains"], [CM]),
         "erp/vendors.csv": _csv(
             ["vendor_id", "vendor_name", "region", "on_time_pct", "email_domains"],
             [(v.vendor_id, v.name, v.region, f"{v.on_time_pct:.1f}", ";".join(v.domains))

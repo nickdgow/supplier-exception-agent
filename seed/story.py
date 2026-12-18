@@ -17,7 +17,7 @@ from datetime import date
 
 SIM_DATE = date(2027, 2, 10)
 INVENTORY_REPORT_DATE = date(2027, 2, 8)  # Meridian's report, two days before sim date
-CM = ("CM01", "Meridian Assembly", "NA")
+CM = ("CM01", "Meridian Assembly", "NA", "meridian-assembly.example")
 
 
 @dataclass(frozen=True)

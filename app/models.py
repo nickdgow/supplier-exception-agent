@@ -36,6 +36,7 @@ from app.enums import (
     CM_TERMS,
     DATE_TERMS,
     INT_TERMS,
+    OPEN_JOB_STATUSES,
     Approver,
     AutonomyStage,
     BuildStatus,
@@ -45,8 +46,11 @@ from app.enums import (
     EvalSplit,
     ExceptionState,
     ExceptionType,
+    JobStatus,
+    MatchPath,
     PolicySource,
     ReasonCode,
+    RunOutcome,
     Severity,
     TermKind,
     TermStatus,
@@ -55,7 +59,7 @@ from app.enums import (
 __all__ = [
     "Base",
     "Supplier",
-    "SupplierDomain",
+    "SenderDomain",
     "ContractManufacturer",
     "ContractTerm",
     "Part",
@@ -75,6 +79,8 @@ __all__ = [
     "Settings",
     "AuditLog",
     "EvalCase",
+    "AgentRun",
+    "AgentJob",
 ]
 
 
@@ -114,13 +120,19 @@ class Supplier(SourceMixin, Base):
     on_time_pct: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
 
 
-class SupplierDomain(Base):
-    """Email domains a supplier sends from, so a sender is matched in code before any model call."""
+class SenderDomain(Base):
+    """Email domains a supplier or the contract manufacturer sends from, so a sender is matched in
+    code before any model call (PRD §10). CM domains decided 2026-12-18: a CM email is then a fact
+    code can check, not only the model's reading of the text."""
 
-    __tablename__ = "supplier_domains"
+    __tablename__ = "sender_domains"
+    __table_args__ = (
+        CheckConstraint("(supplier_id IS NULL) <> (cm_id IS NULL)", name="one_party"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    supplier_id: Mapped[int] = mapped_column(ForeignKey("suppliers.id"), index=True)
+    supplier_id: Mapped[int | None] = mapped_column(ForeignKey("suppliers.id"), index=True)
+    cm_id: Mapped[int | None] = mapped_column(ForeignKey("contract_manufacturers.id"), index=True)
     domain: Mapped[str] = mapped_column(String(255), unique=True)  # stored lowercase
 
 
@@ -344,6 +356,8 @@ class Message(SourceMixin, Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     sender: Mapped[str] = mapped_column(String(320))
+    # The From display name, kept so redaction can remove it before the model call (PRD §10).
+    sender_name: Mapped[str | None] = mapped_column(String(320))
     subject: Mapped[str] = mapped_column(Text)
     body: Mapped[str] = mapped_column(Text)
     thread_id: Mapped[str | None] = mapped_column(String(200), index=True)
@@ -368,7 +382,6 @@ class SupplierException(Base):
         CheckConstraint(_in("type", ExceptionType), name="type_valid"),
         CheckConstraint(_in("state", ExceptionState), name="state_valid"),
         CheckConstraint(_in("severity", Severity), name="severity_valid"),
-        CheckConstraint("confidence BETWEEN 0 AND 1", name="confidence_range"),
         CheckConstraint("supersedes_exception_id <> id", name="not_self_superseding"),
         # PRD §6: impact is computed per supplier PO line, so a CM message never gets a severity.
         CheckConstraint(
@@ -386,7 +399,9 @@ class SupplierException(Base):
     )
     severity: Mapped[str | None] = mapped_column(String(10))
     state: Mapped[str] = mapped_column(String(30), server_default=ExceptionState.NEW.value)
-    confidence: Mapped[Decimal | None] = mapped_column(Numeric(4, 3))
+    # PRD §9 (decided 2026-12-18): for each fact, the email text it came from, checked in code.
+    # Replaces a model-reported confidence score, which is unreliable.
+    evidence: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
     supersedes_exception_id: Mapped[int | None] = mapped_column(ForeignKey("exceptions.id"))
     created_at: Mapped[datetime] = _created_at()
     updated_at: Mapped[datetime] = mapped_column(
@@ -477,6 +492,12 @@ class Settings(Base):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
     sim_date: Mapped[date] = mapped_column(Date)
     dock_to_build_days: Mapped[int] = mapped_column(server_default=text("5"))
+    # The andon cord (PRD §16): pausing autonomy sends every type back to human approval;
+    # stopping the agent stops all model calls. Who, when and why go in audit_log.
+    autonomy_paused: Mapped[bool] = mapped_column(server_default=text("false"))
+    agent_stopped: Mapped[bool] = mapped_column(server_default=text("false"))
+    # PRD §10: contact details are replaced with placeholders before any text reaches the model.
+    redact_contact_details: Mapped[bool] = mapped_column(server_default=text("true"))
 
 
 class AuditLog(Base):
@@ -509,3 +530,77 @@ class EvalCase(Base):
     expected_action: Mapped[str | None] = mapped_column(Text)
     split: Mapped[str] = mapped_column(String(10))
     origin: Mapped[str] = mapped_column(String(20))
+
+
+# --- The agent (PRD §10) ----------------------------------------------------------
+
+
+class AgentRun(Base):
+    """One run of the agent on one message (PRD §9). `steps` and `error` are message content
+    (purged with agent traces after 90 days); the rest is kept for cost and quality reporting.
+    `retrieved` holds IDs only, never content."""
+
+    __tablename__ = "agent_runs"
+    __table_args__ = (
+        CheckConstraint(_in("outcome", RunOutcome), name="outcome_valid"),
+        CheckConstraint(
+            f"match_path IS NULL OR {_in('match_path', MatchPath)}", name="match_path_valid"
+        ),
+        CheckConstraint(
+            "input_tokens >= 0 AND output_tokens >= 0 AND cost_usd >= 0 AND latency_ms >= 0",
+            name="counts_nonneg",
+        ),
+        CheckConstraint(
+            f"outcome <> '{RunOutcome.ERROR.value}' OR error IS NOT NULL", name="error_explained"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    message_id: Mapped[int] = mapped_column(ForeignKey("messages.id"), index=True)
+    exception_id: Mapped[int | None] = mapped_column(ForeignKey("exceptions.id"), index=True)
+    model_requested: Mapped[str] = mapped_column(String(100))
+    # What actually answered: a fallback or an alias can differ from what was asked for.
+    model_served: Mapped[str | None] = mapped_column(String(100))
+    prompt_version: Mapped[str] = mapped_column(String(50))
+    input_tokens: Mapped[int] = mapped_column(server_default=text("0"))
+    output_tokens: Mapped[int] = mapped_column(server_default=text("0"))
+    cost_usd: Mapped[Decimal] = mapped_column(Numeric(10, 6), server_default=text("0"))
+    latency_ms: Mapped[int] = mapped_column(server_default=text("0"))
+    outcome: Mapped[str] = mapped_column(String(20))
+    error: Mapped[str | None] = mapped_column(Text)
+    match_path: Mapped[str | None] = mapped_column(String(20))
+    retrieved: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    steps: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
+    started_at: Mapped[datetime] = _created_at()
+
+
+class AgentJob(Base):
+    """The worker's queue (PRD §10, decided 2026-12-18). The worker claims a queued job with
+    SELECT ... FOR UPDATE SKIP LOCKED, so two workers never run the same message."""
+
+    __tablename__ = "agent_jobs"
+    __table_args__ = (
+        CheckConstraint(_in("status", JobStatus), name="status_valid"),
+        CheckConstraint("attempts >= 0", name="attempts_nonneg"),
+        CheckConstraint(
+            f"status <> '{JobStatus.FAILED.value}' OR last_error IS NOT NULL",
+            name="failure_explained",
+        ),
+        Index(
+            "uq_agent_jobs_one_open_per_message",
+            "message_id",
+            unique=True,
+            postgresql_where=text(_in("status", OPEN_JOB_STATUSES)),
+        ),
+        Index("ix_agent_jobs_queue", "status", "available_at"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    message_id: Mapped[int] = mapped_column(ForeignKey("messages.id"))
+    status: Mapped[str] = mapped_column(String(20), server_default=JobStatus.QUEUED.value)
+    attempts: Mapped[int] = mapped_column(server_default=text("0"))
+    available_at: Mapped[datetime] = _created_at()
+    claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = _created_at()

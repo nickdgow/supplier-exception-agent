@@ -23,16 +23,18 @@ from app.models import (
     Part,
     POLine,
     PurchaseOrder,
+    SenderDomain,
     Settings,
     Supplier,
-    SupplierDomain,
 )
 
 SYNCED = datetime(2027, 2, 10, 6, 0, tzinfo=UTC)
 
 # The PRD §5 demo slice, written the way each source system would export it.
 EXPORTS = {
-    "erp/contract_manufacturers.csv": "cm_id,name,region\nCM01,Meridian Assembly,NA\n",
+    "erp/contract_manufacturers.csv": (
+        "cm_id,name,region,email_domains\nCM01,Meridian Assembly,NA,Meridian-Assembly.example\n"
+    ),
     "erp/vendors.csv": (
         "vendor_id,vendor_name,region,on_time_pct,email_domains\n"
         "V100,Acme Plastics,APAC,87.5,acme-plastics.example;AcmeGroup.example\n"
@@ -181,6 +183,7 @@ def test_email_is_loaded_once_with_thread_and_attachment_metadata_only(db, tmp_p
     msg = by_source(db, Message, "<slip-10233@acme-plastics.example>")
     assert msg.source_system == "email"
     assert msg.sender == "jo.rivera@acme-plastics.example"
+    assert msg.sender_name == "Jo Rivera"  # kept so redaction can find it (PRD §10)
     assert msg.subject == "RE: PO 10233 schedule"
     assert msg.received_at == datetime(2027, 2, 10, 9, 15, tzinfo=UTC)
     assert msg.thread_id == "<po-10233@robotics.example>"  # root of the References chain
@@ -199,9 +202,57 @@ def test_vendor_email_domains_map_senders_to_the_supplier(db, tmp_path):
     load_exports(db, write_exports(tmp_path), synced_at=SYNCED)
     supplier = by_source(db, Supplier, "V100")
     domains = db.scalars(
-        select(SupplierDomain.domain).where(SupplierDomain.supplier_id == supplier.id)
+        select(SenderDomain.domain).where(SenderDomain.supplier_id == supplier.id)
     ).all()
     assert set(domains) == {"acme-plastics.example", "acmegroup.example"}  # lowercased
+
+
+def test_cm_email_domains_map_senders_to_the_cm(db, tmp_path):
+    load_exports(db, write_exports(tmp_path), synced_at=SYNCED)
+    cm = by_source(db, ContractManufacturer, "CM01")
+    domains = db.scalars(select(SenderDomain.domain).where(SenderDomain.cm_id == cm.id)).all()
+    assert domains == ["meridian-assembly.example"]
+
+
+def test_a_cm_export_without_a_domains_column_still_loads(db, tmp_path):
+    """Many ERPs hold no email domains for a CM; the column is optional."""
+    old = {"erp/contract_manufacturers.csv": "cm_id,name,region\nCM01,Meridian Assembly,NA\n"}
+    report = load_exports(db, write_exports(tmp_path, old), synced_at=SYNCED)
+    assert not report.rejected
+    assert by_source(db, ContractManufacturer, "CM01").name == "Meridian Assembly"
+
+
+def test_a_domain_that_moves_from_a_vendor_to_the_cm_follows_it(db, tmp_path):
+    load_exports(db, write_exports(tmp_path), synced_at=SYNCED)
+    moved = {
+        "erp/contract_manufacturers.csv": EXPORTS["erp/contract_manufacturers.csv"].replace(
+            "Meridian-Assembly.example", "acmegroup.example"
+        ),
+        "erp/vendors.csv": EXPORTS["erp/vendors.csv"].replace(";AcmeGroup.example", ""),
+    }
+    load_exports(db, write_exports(tmp_path, moved), synced_at=SYNCED)
+    row = db.scalars(select(SenderDomain).where(SenderDomain.domain == "acmegroup.example")).one()
+    assert (row.supplier_id, row.cm_id) == (None, by_source(db, ContractManufacturer, "CM01").id)
+
+
+def test_a_domain_claimed_by_two_parties_in_one_load_is_reported_not_silently_reassigned(
+    db, tmp_path
+):
+    """Who sent an email decides how it's routed, so a conflict is reported, never guessed.
+    The vendor still loads: a domain typo must not block its POs and break impact."""
+    both = EXPORTS["erp/contract_manufacturers.csv"].replace(
+        "Meridian-Assembly.example", "acmegroup.example"
+    )
+    report = load_exports(
+        db, write_exports(tmp_path, {"erp/contract_manufacturers.csv": both}), synced_at=SYNCED
+    )
+    assert report.rejected == []
+    assert report.domain_conflicts == [
+        "acmegroup.example: listed for CM CM01 and vendor V100; kept with CM CM01"
+    ]
+    assert by_source(db, Supplier, "V100").name == "Acme Plastics"
+    row = db.scalars(select(SenderDomain).where(SenderDomain.domain == "acmegroup.example")).one()
+    assert row.cm_id == by_source(db, ContractManufacturer, "CM01").id
 
 
 @pytest.mark.parametrize("missing", ["erp/vendors.csv", "cm/inventory_report.csv"])

@@ -131,3 +131,28 @@ class TermStatus(StrEnum):
     PROPOSED = "proposed"  # entered, not yet in force
     APPROVED = "approved"  # a second person checked it against the document
     RETIRED = "retired"
+
+
+class RunOutcome(StrEnum):  # PRD §9 agent_runs
+    OK = "ok"
+    ERROR = "error"
+    NEEDS_INFO = "needs_info"
+
+
+class MatchPath(StrEnum):
+    """How the PO line was found (PRD §10): code alone, the model's lookups, or not at all."""
+
+    CODE = "code"
+    MODEL = "model"
+    NEEDS_INFO = "needs_info"
+
+
+class JobStatus(StrEnum):  # PRD §10: the worker's job queue in Postgres
+    QUEUED = "queued"
+    RUNNING = "running"
+    DONE = "done"
+    FAILED = "failed"
+
+
+# Jobs still to finish. One message has at most one of these at a time.
+OPEN_JOB_STATUSES = (JobStatus.QUEUED, JobStatus.RUNNING)

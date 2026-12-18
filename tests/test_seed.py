@@ -24,8 +24,8 @@ from app.models import (
     Part,
     POLine,
     PurchaseOrder,
+    SenderDomain,
     Supplier,
-    SupplierDomain,
 )
 from seed.generate import SEED, build_world, write_world
 from seed.load import load_seed
@@ -264,11 +264,16 @@ def test_a_stale_past_due_line_has_no_update(db, loaded):
 
 def test_one_supplier_answers_to_two_domains(db, loaded):
     nfe = one(db, Supplier, "V107")
-    domains = set(
-        db.scalars(select(SupplierDomain.domain).where(SupplierDomain.supplier_id == nfe.id))
-    )
+    domains = set(db.scalars(select(SenderDomain.domain).where(SenderDomain.supplier_id == nfe.id)))
 
     assert domains == {"northfield-ec.example", "nfesupply.example"}
+
+
+def test_the_cm_is_recognized_by_its_email_domain(db, loaded):
+    """Meridian's emails (M15-M17 and the owner set) come from this domain."""
+    meridian = one(db, ContractManufacturer, "CM01")
+    domains = set(db.scalars(select(SenderDomain.domain).where(SenderDomain.cm_id == meridian.id)))
+    assert domains == {"meridian-assembly.example"}
 
 
 def test_the_housing_alternate_is_too_slow_and_the_servo_has_none(db, loaded):

@@ -15,6 +15,8 @@ from tests.conftest import TEST_DATABASE_URL, _ensure_database
 BEFORE_TAXONOMY_V11 = "4fe0cbc6fbbc"
 TAXONOMY_V11 = "a7c3e1d2b9f0"
 CONTRACT_TERMS = "8fa5882b9c34"
+AGENT_RUNS = "2262bf169ac1"
+SENDER_DOMAINS = "e2a7d4e6adb7"
 
 # table -> type column, for every table whose CHECK constraint lists the exception types
 TYPED = {
@@ -142,4 +144,125 @@ def test_contract_terms_downgrade_runs_when_empty(scratch):
     engine = create_engine(url)
     with engine.connect() as conn:
         assert conn.scalar(text("select to_regclass('contract_terms')")) is None
+    engine.dispose()
+
+
+def _a_message(conn: Connection) -> int:
+    return conn.scalar(
+        text(
+            "insert into messages (received_at, sender, subject, body) values"
+            " ('2027-02-10T09:00Z', 'a@acme.example', 's', 'b') returning id"
+        )
+    )
+
+
+def test_agent_upgrade_refuses_to_drop_confidence_scores_that_exist(scratch):
+    """Dropping `confidence` would silently lose data if anything had written it."""
+    cfg, url = scratch
+    command.upgrade(cfg, CONTRACT_TERMS)
+    engine = create_engine(url)
+    with engine.begin() as conn:
+        conn.execute(
+            text("insert into exceptions (message_id, type, confidence) values (:m, 'delay', 0.9)"),
+            {"m": _a_message(conn)},
+        )
+    with pytest.raises(RuntimeError, match="confidence"):
+        command.upgrade(cfg, AGENT_RUNS)
+    engine.dispose()
+
+
+def test_agent_downgrade_refuses_while_agent_runs_exist(scratch):
+    """Run records are the audit trail of what the agent did; a rollback can't erase them."""
+    cfg, url = scratch
+    command.upgrade(cfg, AGENT_RUNS)
+    engine = create_engine(url)
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "insert into agent_runs (message_id, model_requested, prompt_version, outcome)"
+                " values (:m, 'claude-opus-5-5', 'agent-v1', 'ok')"
+            ),
+            {"m": _a_message(conn)},
+        )
+    with pytest.raises(RuntimeError, match="agent runs exist"):
+        command.downgrade(cfg, CONTRACT_TERMS)
+    with engine.begin() as conn:
+        assert conn.scalar(text("select count(*) from agent_runs")) == 1
+    engine.dispose()
+
+
+def test_agent_downgrade_refuses_while_evidence_exists(scratch):
+    cfg, url = scratch
+    command.upgrade(cfg, AGENT_RUNS)
+    engine = create_engine(url)
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "insert into exceptions (message_id, type, evidence) values"
+                " (:m, 'delay', '{\"new_date\": \"ship 3/14\"}')"
+            ),
+            {"m": _a_message(conn)},
+        )
+    with pytest.raises(RuntimeError, match="evidence"):
+        command.downgrade(cfg, CONTRACT_TERMS)
+    engine.dispose()
+
+
+def test_agent_migration_round_trips_when_empty(scratch):
+    cfg, url = scratch
+    command.upgrade(cfg, AGENT_RUNS)
+    command.downgrade(cfg, CONTRACT_TERMS)
+    engine = create_engine(url)
+    with engine.connect() as conn:
+        assert conn.scalar(text("select to_regclass('agent_runs')")) is None
+        cols = (
+            conn.execute(
+                text(
+                    "select column_name from information_schema.columns"
+                    " where table_name='exceptions'"
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert "confidence" in cols and "evidence" not in cols
+    engine.dispose()
+    command.upgrade(cfg, AGENT_RUNS)
+
+
+def test_sender_domains_keep_existing_supplier_domains_both_ways(scratch):
+    cfg, url = scratch
+    command.upgrade(cfg, AGENT_RUNS)
+    engine = create_engine(url)
+    with engine.begin() as conn:
+        s = conn.scalar(text("insert into suppliers (name) values ('Acme') returning id"))
+        conn.execute(
+            text("insert into supplier_domains (supplier_id, domain) values (:s, 'acme.example')"),
+            {"s": s},
+        )
+    command.upgrade(cfg, SENDER_DOMAINS)
+    with engine.connect() as conn:
+        assert conn.scalar(text("select domain from sender_domains")) == "acme.example"
+    command.downgrade(cfg, AGENT_RUNS)
+    with engine.connect() as conn:
+        assert conn.scalar(text("select domain from supplier_domains")) == "acme.example"
+    engine.dispose()
+    command.upgrade(cfg, SENDER_DOMAINS)  # and forward again, with the renamed sequence
+
+
+def test_sender_domains_downgrade_refuses_while_a_cm_owns_a_domain(scratch):
+    cfg, url = scratch
+    command.upgrade(cfg, SENDER_DOMAINS)
+    engine = create_engine(url)
+    with engine.begin() as conn:
+        cm = conn.scalar(
+            text("insert into contract_manufacturers (name) values ('M') returning id")
+        )
+        conn.execute(
+            text("insert into sender_domains (cm_id, domain) values (:c, 'm.example')"), {"c": cm}
+        )
+    with pytest.raises(RuntimeError, match="contract manufacturer"):
+        command.downgrade(cfg, AGENT_RUNS)
+    with engine.connect() as conn:
+        assert conn.scalar(text("select count(*) from sender_domains")) == 1
     engine.dispose()

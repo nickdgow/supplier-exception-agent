@@ -194,7 +194,7 @@ flowchart LR
 
 **Decision: personal data in messages (2026-12-16).** Contact details are removed before the model call. This is a per-deployment setting, **on by default**.
 
-- **Supplier identified in code first.** The sender's email domain is matched to a supplier before the model sees anything, so the model doesn't need the sender's identity.
+- **Sender identified in code first.** The sender's email domain is matched to a supplier or the contract manufacturer before the model sees anything, so the model doesn't need the sender's identity.
 - **Then redacted.** Signature blocks, names, email addresses and phone numbers are removed from the subject and body sent to the model. The original stays in the customer's database, so the buyer sees the full email.
 - **A customer can turn it off** if extraction quality needs it; the choice is recorded per deployment.
 - **What we tell a security reviewer:** "By default, no supplier contact details are sent to the model provider."

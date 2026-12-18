@@ -39,8 +39,8 @@ from app.models import (
     POLine,
     Product,
     PurchaseOrder,
+    SenderDomain,
     Supplier,
-    SupplierDomain,
 )
 
 ERP, PLM, CM_REPORT, EMAIL = "erp", "plm", "cm_report", "email"
@@ -75,6 +75,8 @@ class LoadReport:
     missing_files: list[str] = field(default_factory=list)
     # Approved contract terms that changed at source and went back to proposed.
     needs_reapproval: list[str] = field(default_factory=list)
+    # Email domains listed for two parties in one load: kept with the first, for a person to fix.
+    domain_conflicts: list[str] = field(default_factory=list)
 
 
 class RowError(ValueError):
@@ -154,6 +156,7 @@ class _Loader:
         self.synced_at = synced_at
         self.report = LoadReport()
         self._seen: dict[tuple[type, str, str], Any] = {}  # rows already upserted in this load
+        self._domain_owner: dict[str, str] = {}  # domain -> the row that claimed it in this load
         self._pending: list[tuple[str, str]] = []  # counts for the row in progress
 
     # generic machinery
@@ -220,9 +223,11 @@ class _Loader:
     # one handler per export
 
     def contract_manufacturer(self, row: dict[str, str]) -> None:
-        self.upsert(
+        cm = self.upsert(
             ContractManufacturer, ERP, row["cm_id"], name=row["name"], region=row["region"] or None
         )
+        # Optional column: many ERPs hold no email domains for a CM.
+        self._own_domains(row.get("email_domains") or "", f"CM {row['cm_id']}", cm_id=cm.id)
 
     def vendor(self, row: dict[str, str]) -> None:
         supplier = self.upsert(
@@ -233,17 +238,31 @@ class _Loader:
             region=row["region"] or None,
             on_time_pct=_decimal(row["on_time_pct"]),
         )
-        for raw in row["email_domains"].split(";"):
-            domain = raw.strip().lower()
-            if not domain:
+        self._own_domains(
+            row["email_domains"], f"vendor {row['vendor_id']}", supplier_id=supplier.id
+        )
+
+    def _own_domains(
+        self, raw: str, owner: str, *, supplier_id: int | None = None, cm_id: int | None = None
+    ) -> None:
+        """Each listed domain now belongs to this supplier or CM, whoever held it in an earlier
+        load. Two parties claiming one domain in the same load is a conflict: the domain stays
+        with the first and is reported, since the sender's domain decides how an email is routed.
+        The row itself still loads, so a domain typo can't block a vendor's POs."""
+        for domain in [d.strip().lower() for d in raw.split(";") if d.strip()]:
+            claimed = self._domain_owner.setdefault(domain, owner)
+            if claimed != owner:
+                self.report.domain_conflicts.append(
+                    f"{domain}: listed for {claimed} and {owner}; kept with {claimed}"
+                )
                 continue
             existing = self.session.scalars(
-                select(SupplierDomain).where(SupplierDomain.domain == domain)
+                select(SenderDomain).where(SenderDomain.domain == domain)
             ).one_or_none()
             if existing is None:
-                self.session.add(SupplierDomain(supplier_id=supplier.id, domain=domain))
+                self.session.add(SenderDomain(supplier_id=supplier_id, cm_id=cm_id, domain=domain))
             else:
-                existing.supplier_id = supplier.id
+                existing.supplier_id, existing.cm_id = supplier_id, cm_id
         self.session.flush()
 
     def item(self, row: dict[str, str]) -> None:
@@ -430,6 +449,7 @@ class _Loader:
             message_id,
             received_at=received_at,
             sender=parseaddr(msg["From"] or "")[1].lower(),
+            sender_name=parseaddr(msg["From"] or "")[0] or None,
             subject=msg["Subject"] or "",
             body=body,
             thread_id=thread_id,

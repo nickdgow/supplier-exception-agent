@@ -26,9 +26,9 @@ from app.models import (
     Playbook,
     POLine,
     PurchaseOrder,
+    SenderDomain,
     Settings,
     Supplier,
-    SupplierDomain,
     SupplierException,
 )
 
@@ -297,15 +297,32 @@ def test_unknown_approver_role_refused(db):
     )
 
 
-def test_an_email_domain_belongs_to_one_supplier(db):
-    """Otherwise a sender could match two suppliers before the model call (PRD §10)."""
+def test_an_email_domain_belongs_to_one_sender(db):
+    """Otherwise a sender could match two parties before the model call (PRD §10)."""
     a = Supplier(name="Acme Plastics")
     b = Supplier(name="Borealis Molding")
     db.add_all([a, b])
     db.flush()
-    db.add(SupplierDomain(supplier_id=a.id, domain="acme-plastics.example"))
+    db.add(SenderDomain(supplier_id=a.id, domain="acme-plastics.example"))
     db.flush()
-    _refused(db, SupplierDomain(supplier_id=b.id, domain="acme-plastics.example"))
+    _refused(db, SenderDomain(supplier_id=b.id, domain="acme-plastics.example"))
+
+
+def test_a_cm_can_own_an_email_domain(db):
+    """So an email from the contract manufacturer is recognized in code (decided 2026-12-18)."""
+    db.add(SenderDomain(cm_id=_cm(db).id, domain="meridian-assembly.example"))
+    db.flush()
+
+
+def test_a_domain_belongs_to_a_supplier_or_a_cm_never_both_or_neither(db):
+    s, cm = _supplier(db), _cm(db)
+    _refused_by(
+        db,
+        SenderDomain(supplier_id=s.id, cm_id=cm.id, domain="x.example"),
+        "ck_sender_domains_one_party",
+    )
+    db.rollback()
+    _refused_by(db, SenderDomain(domain="y.example"), "ck_sender_domains_one_party")
 
 
 def _refused_by(session: Session, row: object, constraint: str) -> None:

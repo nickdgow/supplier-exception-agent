@@ -22,6 +22,8 @@ def main(argv: list[str]) -> int:
         print("updated:", dict(report.updated))
         for r in report.rejected:
             print(f"rejected: {r.file} row {r.row}: {r.reason}")
+        for conflict in report.domain_conflicts:
+            print(f"email domain conflict: {conflict}")
         return 0
 
     from seed.generate import SEED, build_world, write_world

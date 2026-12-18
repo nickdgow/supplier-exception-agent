@@ -1,2 +1,2 @@
-cm_id,name,region
-CM01,Meridian Assembly,NA
+cm_id,name,region,email_domains
+CM01,Meridian Assembly,NA,meridian-assembly.example
